@@ -114,6 +114,12 @@ async function main() {
   console.log("🌸 Starting Komorebi seed...");
   console.log("==================================================");
 
+  const existingUserCount = await prisma.user.count();
+  if (existingUserCount > 0) {
+    console.log("Database already contains users; skipping seed.");
+    return;
+  }
+
   /**
    * =======================================================
    * 1. CLEAN DATABASE

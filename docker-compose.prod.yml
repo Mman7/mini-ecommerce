@@ -9,7 +9,7 @@ services:
       - ENV_FILE=docker
     ports:
       - "5000:5000"
-    command: npm start # Switch to your production start script
+    command: ["npm", "start"] # Switch to your production start script
 
   frontend:
     restart: unless-stopped
