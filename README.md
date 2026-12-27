@@ -225,9 +225,9 @@ The Express router is mounted at `/api`. Main route groups:
 | `/api/carts`           | Read and modify the current user's cart                                         | Authenticated user                                      |
 | `/api/favourites`      | List, add, and remove favourites                                                | Authenticated user                                      |
 | `/api/inventory`       | Product stock lookup                                                            | Public read                                             |
-| `/api/orders`          | Create, look up, and cancel orders                                              | Authenticated user; admin routes provide broader access |
+| `/api/orders`          | List/read the current user's orders and submit cancellation requests            | Authenticated user; admins have separate routes         |
 | `/api/payments`        | Create a PaymentIntent and read payment status                                  | Authenticated user                                      |
-| `/api/webhooks/stripe` | Verify Stripe events and fulfill successful payments                            | Stripe-signed webhook                                   |
+| `/api/webhooks/stripe` | Verify Stripe events, fulfill successful payments, release canceled reservations, and record full refunds | Stripe-signed webhook |
 | `/api/admin`           | Administrative product, category, user, order, totals, and inventory operations | Authenticated `ADMIN`                                   |
 
 Authentication uses `accessToken` and `refreshToken` HTTP-only cookies. Access tokens are short-lived; refresh tokens are stored in the database. Protected handlers validate the user, and admin handlers require the `ADMIN` role. Cookies use `sameSite: "strict"` and are marked `secure` when `NODE_ENV=production`.
@@ -242,7 +242,7 @@ The Prisma schema is in [`backend/prisma/schema.prisma`](backend/prisma/schema.p
 - `Favourite` for a user's saved products
 - `Order` and `OrderItem` for order snapshots, delivery details, status, and Stripe PaymentIntent association
 
-Order creation validates stock and performs inventory changes with database transactions. Stripe checkout calculates the amount from the signed-in user's current cart on the server. Successful webhook events create the order; the payment intent ID is unique to support idempotent fulfillment. The frontend checkout expects the configured Stripe publishable key and a saved delivery address.
+Stripe checkout calculates the amount from the signed-in user's current cart on the server and reserves stock for up to 30 minutes. A successful webhook creates the order from the reservation; the payment intent ID is unique to support idempotent fulfillment. Expired or canceled reservations return stock. The frontend checkout expects the configured Stripe publishable key and a saved delivery address. Admin cancellation also restores stock; customer cancellation is a request for admin review.
 
 ## Seed Data and Demo Accounts
 
@@ -269,14 +269,14 @@ Run backend commands from `backend/` and frontend commands from `frontend/`.
 | Docker   | `docker compose down`       | Stop local services                                |
 | Docker   | `docker compose down -v`    | Stop services and remove persisted database data   |
 
-There is currently no automated test command configured in either package.
+Backend tests are available with `cd backend && npm test` (Vitest). The frontend package does not define a test script.
 
 ## Stripe Local Testing
 
 Configure `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in the backend environment, and `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` in the frontend environment. Use Stripe test keys, then run the Stripe CLI from the host:
 
 ```bash
-stripe listen --events payment_intent.succeeded,refund.created,refund.updated --forward-to localhost:5000/api/webhooks/
+stripe listen --events payment_intent.succeeded,payment_intent.canceled,refund.created,refund.updated --forward-to localhost:5000/api/webhooks/stripe
 ```
 
 Copy the CLI-generated `whsec_...` secret into the backend environment and restart the backend. Use Stripe's test card `4242 4242 4242 4242` with any future expiration date and CVC. Do not use test credentials for a live deployment.
@@ -285,25 +285,24 @@ Copy the CLI-generated `whsec_...` secret into the backend environment and resta
 
 ### Current status
 
-The provided Docker Compose files support local development. `docker-compose.prod.yml` is only an overlay/stub and is **not a working production deployment by itself**: it switches the containers to `npm start`, but the Dockerfiles do not build the backend `dist/` directory or frontend `.next` production output. The frontend also needs its public Stripe key available when its client bundle is built. Do not expose this stack publicly until production images and configuration have been completed.
+The base Dockerfiles include production build stages, and the Compose override selects development stages for the default local workflow. The production overlay removes PostgreSQL's host port and uses the production image stages, but it is still not a complete public deployment: it publishes backend and frontend ports directly, does not configure HTTPS/ingress or operational safeguards, and does not pass `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` as a frontend build argument. Configure those pieces before exposing it publicly.
 
 ### Before a production deployment
 
-1. Create production Dockerfiles or build stages that install production dependencies and run the backend TypeScript build and frontend Next.js build.
+1. Build the existing production stages and ensure the frontend build receives the correct `BACKEND_URL` and `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` (the current frontend Dockerfile declares only `BACKEND_URL` as a build argument).
 2. Configure production-only environment variables through the hosting platform's secret manager. Use strong unique JWT secrets, production database credentials, the correct `DATABASE_URL`, Stripe live keys, and the production webhook secret.
-3. Set the frontend backend rewrite target and ensure the Stripe publishable key is provided at build time. Keep the Stripe secret key and webhook secret backend-only.
-4. Put the services behind HTTPS and a reverse proxy or managed ingress. Configure secure cookies, allowed origins/hosts, request limits, and appropriate logging for the public domain.
-5. Persist and back up PostgreSQL and uploaded files. Keep PostgreSQL private; the production Compose overlay removes its published host port.
-6. Run `prisma migrate deploy` as a controlled release step before routing traffic to a new backend version. Do not run the destructive seed script in production.
-7. Add health checks, monitoring, restore procedures, and automated tests before treating the service as production-ready.
+3. Put the services behind HTTPS and a reverse proxy or managed ingress; avoid publishing the API directly if the ingress can route it. Configure secure cookies, allowed origins/hosts, request limits, and appropriate logging for the public domain.
+4. Persist and back up PostgreSQL and uploaded files. Keep PostgreSQL private; the production Compose overlay removes its published host port.
+5. Run `prisma migrate deploy` as a controlled release step before routing traffic to a new backend version. Do not run the destructive seed script in production.
+6. Add health checks, monitoring, restore procedures, and broader automated tests before treating the service as production-ready.
 
-Once production images exist, the intended overlay can be exercised with `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`, but the current repository needs the build and operational work above first.
+The production overlay can be exercised with `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`. This builds the final production stages, but it does not supply production secrets or provide TLS, backups, or monitoring.
 
 ## Known Gaps
 
 - Some storefront and dashboard pages are UI demonstrations or use mock/seeded data; frontend integration is not complete across all workflows.
-- Automated backend and frontend tests are not configured.
-- The upload route is not mounted in the Express router, although uploaded files can be served from the configured `/uploads` directory and upload module notes exist.
+- Backend unit tests exist for order status transitions and payment fulfillment validation; broad integration and frontend tests are not configured. Run backend tests with `npm test` from `backend/`.
+- There is no standalone file API. Admin product create/update image routes use Multer upload middleware, and Express serves stored files from `/uploads`.
 - The production Compose overlay is incomplete, and there is no TLS/reverse-proxy, hosting-provider, backup, or monitoring configuration.
 - Seed data uses fixed demo credentials and the seed script deletes existing records.
 

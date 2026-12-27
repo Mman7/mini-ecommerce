@@ -1,83 +1,29 @@
-# Product Module
+# Product module
 
-## Features
+## Public routes
 
-### Product CRUD
+- `GET /api/products` (validated listing query)
+- `GET /api/products/count`
+- `GET /api/products/recommended`
+- `GET /api/products/search`
+- `GET /api/products/:id`
 
-- Create Product
-- Update Product
-- Delete Product
-- Get Product
-- Get Product List
+Public product routes do not require authentication.
 
-### Product Search
+## Admin routes
 
-- Search by Name
-- Search by Category
+All require the `ADMIN` role:
 
-### Product Filter
+- `GET /api/admin/products` and `GET /api/admin/products/:id`
+- `POST /api/admin/products` (multipart form: required `thumbnail`, optional `images` up to five)
+- `PATCH /api/admin/products/:id`
+- `POST /api/admin/products/:productId/images` (one `image` file)
+- `PATCH /api/admin/products/:productId/images/:imageId` (optional replacement `image` and/or metadata)
+- `DELETE /api/admin/products/:productId/images/:imageId`
+- `DELETE /api/admin/products/:id` (sets `isActive` to false; it does not delete the product row)
 
-- Filter by Category
-- Filter by Price Range
+Uploads accept JPEG, PNG, and WebP, with a 5 MB per-file limit and content sniffing after Multer writes the file. Files are stored in `UPLOAD_DIR` and served under `/uploads`; product image records keep `/uploads/<generated-name>` URLs. Product creation initializes stock and optionally a reorder point. Product and image data are managed in the product service; see the route and controller for accepted multipart fields and response shapes.
 
-### Product Pagination
+Replacing or deleting an image removes its old physical file after the database change. Deactivating a product does not remove its product images.
 
-- Page
-- Limit
-- Total Count
-
-### Product Inventory
-
-- Current Stock
-- Update Stock
-- Check Stock
-
-### Product Image
-
-- Upload Image
-- Delete Image
-
-### Product Status
-
-- Active
-- Inactive
-
-### Product Validation
-
-- Product Name Required
-- Price > 0
-- Stock >= 0
-
----
-
-## APIs
-
-- GET /api/products?page=&limit=
-- GET /api/products/:id
-- GET /api/products/count
-
-Admin product management requires `authMiddleware` and `isAdmin`:
-
-- POST /api/admin/products
-- PATCH /api/admin/products/:id
-- DELETE /api/admin/products/:id
-
-Name and price-range filtering are currently supported by the service layer,
-but category filtering and search query routes are not wired yet.
-
----
-
-## Database
-
-products
-
-- id
-- name
-- description
-- price
-- stock
-- image
-- category_id
-- status
-- created_at
-- updated_at
+The public listing uses `productId` integer IDs and a unique slug. Inventory is a separate related record rather than a `stock` field on Product.

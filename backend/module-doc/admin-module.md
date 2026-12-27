@@ -1,85 +1,16 @@
-# Admin Module
+# Admin module
 
-## Features
+Every `/api/admin` route is protected by authentication and the `ADMIN` role.
 
-### Dashboard
+## Current route groups
 
-- View Total Orders
-- View Total Revenue
-- Total users, products, categories, and inventory services exist but are not
-  exposed through a dashboard endpoint yet.
+- Overview and totals: `GET /overview`, `/total-orders`, `/total-revenue`
+- Products: list/detail, create, update, delete, plus image create/update/delete routes
+- Categories: list/detail, create/update/delete, and connect/disconnect product routes
+- Orders: list/detail, status update, cancellation, cancellation-request approve/reject, and refund
+- Users/customers: list users; list/export/detail/update customers; activate/deactivate user routes
+- Inventory: create or update stock
 
----
+The exact paths are defined in `backend/src/modules/admin/admin.route.ts`. Admin order detail/status/cancel and product list/detail routes are implemented. The overview route exists; its response is not a general analytics API. Customer endpoints are distinct from the `/users` activate/deactivate endpoints. There are no dedicated product status routes; product status is managed by product update.
 
-### Product Management
-
-- Create Product
-- Update Product
-- Delete Product
-- Activate Product through update (dedicated endpoint TODO)
-- Deactivate Product through update (dedicated endpoint TODO)
-
----
-
-### Category Management
-
-- Create Category
-- Update Category
-- Delete Category
-
----
-
-### Order Management
-
-- View All Orders
-- View Order Details (TODO)
-- Update Order Status (TODO)
-- Cancel Order (TODO)
-
----
-
-### User Management
-
-- View Users
-- View User Details (TODO)
-- Disable User
-- Enable User
-
----
-
-### Authorization
-
-- Admin Only Access
-- Role-Based Authorization (RBAC)
-
----
-
-## APIs
-
-All admin routes are mounted under `/api/admin` and require authentication
-plus the `ADMIN` role.
-
-- GET /api/admin/total-orders
-- GET /api/admin/total-revenue
-
-- POST /api/admin/products
-- PATCH /api/admin/products/:id
-- DELETE /api/admin/products/:id
-
-- POST /api/admin/categories
-- PATCH /api/admin/categories/:categoryId
-- DELETE /api/admin/categories/:categoryId
-- POST /api/admin/categories/:categoryId/products/:productId
-- DELETE /api/admin/categories/:categoryId/products/:productId
-
-- GET /api/admin/orders
-- GET /api/admin/users
-- PATCH /api/admin/users/:id/activate
-- PATCH /api/admin/users/:id/deactivate
-
-- POST /api/admin/inventory
-- PATCH /api/admin/inventory/:productId
-
-The dashboard, admin order detail/status/cancel endpoints, product list
-endpoint, user detail endpoint, and dedicated product status endpoints are
-not implemented yet.
+Order cancellation and refund have separate effects: cancellation restores inventory for eligible orders, while refund uses Stripe and marks the order refunded after a successful full refund. Order status updates enforce allowed transitions.
