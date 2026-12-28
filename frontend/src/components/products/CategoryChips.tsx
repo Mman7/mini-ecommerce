@@ -2,6 +2,13 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Category } from "../../api/category.api";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const chipBase =
   "focus-amber shrink-0 rounded-full border h-10 min-[820px]:h-9 px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors";
@@ -109,21 +116,33 @@ export function CategoryChips({
         </button>
       ))}
       {hiddenCategories.length > 0 && (
-        <select
-          aria-label="More categories"
-          value={hiddenActive ? String(activeId) : ""}
-          onChange={(event) => onSelect(Number(event.target.value))}
-          className={`${chipClass(hiddenActive)} bg-surface-2 cursor-pointer`}
+        <Select
+          value={hiddenActive && activeId !== null ? String(activeId) : null}
+          items={hiddenCategories.map((category) => ({
+            value: String(category.categoryId),
+            label: category.name,
+          }))}
+          onValueChange={(value) => {
+            if (value) onSelect(Number(value));
+          }}
         >
-          <option value="" disabled>
-            More
-          </option>
-          {hiddenCategories.map((category) => (
-            <option key={category.categoryId} value={category.categoryId}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="More categories"
+            className={`${chipClass(hiddenActive)} bg-surface-2 w-[140px] justify-between`}
+          >
+            <SelectValue placeholder="More" />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {hiddenCategories.map((category) => (
+              <SelectItem
+                key={category.categoryId}
+                value={String(category.categoryId)}
+              >
+                {category.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
 
       <div

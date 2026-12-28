@@ -9,6 +9,13 @@ import { categoryApi, type AdminCategory } from "../../api/category.api";
 import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "@/components/ui/toast";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DashboardPanel,
   DataTable,
   PanelHeading,
@@ -31,6 +38,11 @@ export function AdminCategoryList({
   const queryClient = useQueryClient();
   const query = searchParams.get("search") ?? "";
   const [searchInput, setSearchInput] = useState(query);
+  const [previousQuery, setPreviousQuery] = useState(query);
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setSearchInput(query);
+  }
   const status = searchParams.get("status") ?? "";
   const page = Number(searchParams.get("page") ?? 1);
 
@@ -77,10 +89,6 @@ export function AdminCategoryList({
     (value: string) => updateParam("search", value),
     300,
   );
-
-  useEffect(() => {
-    setSearchInput(query);
-  }, [query]);
 
   async function toggle(category: AdminCategory) {
     try {
@@ -195,16 +203,25 @@ export function AdminCategoryList({
             />
           </div>
           <div className="flex gap-2">
-            <select
-              aria-label="Category status"
-              value={status}
-              onChange={(event) => updateParam("status", event.target.value)}
-              className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-36 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+            <Select
+              value={status || null}
+              items={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+              onValueChange={(value) => updateParam("status", value ?? "")}
             >
-              <option value="">All Status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
+              <SelectTrigger
+                aria-label="Category status"
+                className="meta-font bg-surface-2 text-text-muted h-9 min-w-36 rounded-md border-(--glass-border) px-2.5 text-xs"
+              >
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
             <button
               type="button"
               aria-label="Reset category filters"

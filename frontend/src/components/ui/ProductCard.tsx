@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import type { Product } from "../../types/product";
 import { cartApi } from "../../api/cart.api";
 import { useCartStore } from "../../store/cart.store";
 import { FavoriteButton } from "./FavoriteButton";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { DEFAULT_PRODUCT_IMAGE } from "@/src/path/product_image_path";
 
@@ -17,9 +23,17 @@ const NEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export default function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
   const [isAdding, setIsAdding] = useState(false);
+  const [isNew, setIsNew] = useState(false);
   const setCart = useCartStore((state) => state.setCart);
-  const isNew =
-    Date.now() - new Date(product.createdAt).getTime() < NEW_WINDOW_MS;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setIsNew(
+        Date.now() - new Date(product.createdAt).getTime() < NEW_WINDOW_MS,
+      );
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [product.createdAt]);
   const thumbnail =
     product.productImages.find((image) => image.isThumbnail) ??
     product.productImages[0];
@@ -112,15 +126,17 @@ export default function ProductCard({ product }: { product: Product }) {
           productId={product.productId}
           productName={product.name}
         />
-        <button
+        <Button
           type="button"
+          variant="default"
+          size="icon"
           aria-label={`Add ${product.name} to cart`}
           disabled={product.stock === 0 || isAdding}
           onClick={addToCart}
-          className="bg-primary hover:bg-primary-soft focus-amber absolute right-3 bottom-3 z-10 flex size-11 items-center justify-center rounded-full text-(--primary-ink) shadow-(--glow) transition-colors disabled:pointer-events-none disabled:opacity-50"
+          className="bg-primary hover:bg-primary-soft focus-amber absolute right-2 bottom-2 z-10 size-10 rounded-full border-0 text-(--primary-ink) shadow-(--glow) transition-colors disabled:pointer-events-none disabled:opacity-50 min-[820px]:right-3 min-[820px]:bottom-3 min-[820px]:size-11"
         >
-          <Plus aria-hidden="true" className="size-5" />
-        </button>
+          <Plus aria-hidden="true" className="size-4 min-[820px]:size-5" />
+        </Button>
       </div>
       <div className="mt-3 space-y-1 px-1">
         <Link

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Activity,
   Download,
   Crown,
   RotateCcw,
@@ -12,7 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -30,6 +29,13 @@ import {
   TableAction,
 } from "../../../components/dashboard";
 import { yenCurrency as money } from "@/src/lib/currency";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const sortValues = [
   "newest",
@@ -61,6 +67,11 @@ export default function DashboardCustomersPage() {
   const [exporting, setExporting] = useState(false);
   const search = searchParams.get("search") ?? "";
   const [searchInput, setSearchInput] = useState(search);
+  const [previousSearch, setPreviousSearch] = useState(search);
+  if (previousSearch !== search) {
+    setPreviousSearch(search);
+    setSearchInput(search);
+  }
   const status = searchParams.get("status") ?? "";
   const sort = searchParams.get("sort") ?? "newest";
   const page = Number(searchParams.get("page") ?? 1);
@@ -98,10 +109,6 @@ export default function DashboardCustomersPage() {
     if (key !== "page") next.set("page", "1");
     router.push(`${pathname}?${next.toString()}`);
   }
-
-  useEffect(() => {
-    setSearchInput(search);
-  }, [search]);
 
   const debouncedSearch = useDebouncedCallback(
     (value: string) => updateParam("search", value),
@@ -288,31 +295,56 @@ export default function DashboardCustomersPage() {
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <select
-                aria-label="Customer status"
-                value={status}
-                onChange={(event) => updateParam("status", event.target.value)}
-                className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-32 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+              <Select
+                value={status || null}
+                items={[
+                  { value: "regular", label: "Regular" },
+                  { value: "vip", label: "VIP" },
+                  { value: "inactive", label: "Inactive" },
+                ]}
+                onValueChange={(value) => updateParam("status", value ?? "")}
               >
-                <option value="">All Status</option>
-                <option value="regular">Regular</option>
-                <option value="vip">VIP</option>
-                <option value="inactive">Inactive</option>
-              </select>
-              <select
-                aria-label="Customer sort"
+                <SelectTrigger
+                  aria-label="Customer status"
+                  className="meta-font bg-surface-2 text-text-muted h-9 min-w-32 rounded-md border-(--glass-border) px-2.5 text-xs"
+                >
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="regular">Regular</SelectItem>
+                  <SelectItem value="vip">VIP</SelectItem>
+                  <SelectItem value="inactive">Inactive</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
                 value={sort}
-                onChange={(event) => updateParam("sort", event.target.value)}
-                className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-40 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+                items={[
+                  { value: "newest", label: "Newest Customers" },
+                  { value: "oldest", label: "Oldest Customers" },
+                  { value: "nameAsc", label: "Name A-Z" },
+                  { value: "nameDesc", label: "Name Z-A" },
+                  { value: "orders", label: "Most Orders" },
+                  { value: "spending", label: "Highest Spending" },
+                  { value: "latestOrder", label: "Latest Order" },
+                ]}
+                onValueChange={(value) => updateParam("sort", value ?? "")}
               >
-                <option value="newest">Newest Customers</option>
-                <option value="oldest">Oldest Customers</option>
-                <option value="nameAsc">Name A-Z</option>
-                <option value="nameDesc">Name Z-A</option>
-                <option value="orders">Most Orders</option>
-                <option value="spending">Highest Spending</option>
-                <option value="latestOrder">Latest Order</option>
-              </select>
+                <SelectTrigger
+                  aria-label="Customer sort"
+                  className="meta-font bg-surface-2 text-text-muted h-9 min-w-40 rounded-md border-(--glass-border) px-2.5 text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="newest">Newest Customers</SelectItem>
+                  <SelectItem value="oldest">Oldest Customers</SelectItem>
+                  <SelectItem value="nameAsc">Name A-Z</SelectItem>
+                  <SelectItem value="nameDesc">Name Z-A</SelectItem>
+                  <SelectItem value="orders">Most Orders</SelectItem>
+                  <SelectItem value="spending">Highest Spending</SelectItem>
+                  <SelectItem value="latestOrder">Latest Order</SelectItem>
+                </SelectContent>
+              </Select>
               <button
                 type="button"
                 aria-label="Reset customer filters"

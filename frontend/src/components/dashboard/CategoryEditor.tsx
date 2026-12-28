@@ -9,6 +9,13 @@ import { productApi, type Product } from "../../api/product.api";
 import { DashboardPanel, PanelHeading, StatusPill } from "./index";
 import { toast } from "@/components/ui/toast";
 import { formatYen } from "@/src/lib/currency";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type CategoryEditorProps = { mode: "create" | "edit"; categoryId?: number };
 
@@ -31,10 +38,7 @@ export function CategoryEditor({ mode, categoryId }: CategoryEditorProps) {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (mode !== "edit" || !categoryId) {
-      setLoading(false);
-      return;
-    }
+    if (mode !== "edit" || !categoryId) return;
 
     let cancelled = false;
     categoryApi.admin
@@ -367,26 +371,38 @@ export function CategoryEditor({ mode, categoryId }: CategoryEditorProps) {
                   />
                 </div>
                 <div className="flex min-w-0 gap-2 sm:w-76">
-                  <select
-                    aria-label="Choose a product to assign"
-                    value={selectedProductId}
-                    onChange={(event) =>
-                      setSelectedProductId(event.target.value)
-                    }
-                    className="form-input min-w-0 flex-1"
+                  <Select
+                    value={selectedProductId || null}
+                    items={availableProducts.map((product) => ({
+                      value: String(product.productId),
+                      label: product.name,
+                    }))}
                     disabled={!availableProducts.length || assigning}
+                    onValueChange={(value) => setSelectedProductId(value ?? "")}
                   >
-                    <option value="">
-                      {availableProducts.length
-                        ? "Choose a product..."
-                        : "No products available"}
-                    </option>
-                    {availableProducts.map((product) => (
-                      <option key={product.productId} value={product.productId}>
-                        {product.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      aria-label="Choose a product to assign"
+                      className="form-input min-w-0 flex-1 justify-between"
+                    >
+                      <SelectValue
+                        placeholder={
+                          availableProducts.length
+                            ? "Choose a product..."
+                            : "No products available"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {availableProducts.map((product) => (
+                        <SelectItem
+                          key={product.productId}
+                          value={String(product.productId)}
+                        >
+                          {product.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <button
                     type="button"
                     onClick={assignProduct}

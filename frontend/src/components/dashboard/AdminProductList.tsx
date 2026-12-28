@@ -23,6 +23,13 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { DEFAULT_PRODUCT_IMAGE } from "@/src/path/product_image_path";
 import { ImageWithFallback } from "@/src/components/ui/ImageWithFallback";
 import { yenCurrency as money } from "@/src/lib/currency";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 function getImageSrc(value: string | null | undefined) {
   const imageUrl = value?.trim();
@@ -46,6 +53,11 @@ export function AdminProductList({
   const searchParams = useSearchParams();
   const query = searchParams.get("search") ?? "";
   const [searchInput, setSearchInput] = useState(query);
+  const [previousQuery, setPreviousQuery] = useState(query);
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setSearchInput(query);
+  }
   const categoryId = searchParams.get("categoryId") ?? "";
   const status = searchParams.get("status") ?? "";
   const stock = searchParams.get("stock") ?? "";
@@ -98,10 +110,6 @@ export function AdminProductList({
     (value: string) => updateParam("search", value),
     300,
   );
-
-  useEffect(() => {
-    setSearchInput(query);
-  }, [query]);
 
   const columns: ColumnDef<Product>[] = [
     {
@@ -244,40 +252,71 @@ export function AdminProductList({
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <select
-            aria-label="Product category"
-            value={categoryId}
-            onChange={(event) => updateParam("categoryId", event.target.value)}
-            className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-36 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+          <Select
+            value={categoryId || null}
+            items={categories.map((category) => ({
+              value: String(category.categoryId),
+              label: category.name,
+            }))}
+            onValueChange={(value) => updateParam("categoryId", value ?? "")}
           >
-            <option value="">All Categories</option>
-            {categories.map((category) => (
-              <option key={category.categoryId} value={category.categoryId}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Product status"
-            value={status}
-            onChange={(event) => updateParam("status", event.target.value)}
-            className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-32 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+            <SelectTrigger
+              aria-label="Product category"
+              className="meta-font bg-surface-2 text-text-muted h-9 min-w-36 rounded-md border-(--glass-border) px-2.5 text-xs"
+            >
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {categories.map((category) => (
+                <SelectItem
+                  key={category.categoryId}
+                  value={String(category.categoryId)}
+                >
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={status || null}
+            items={[
+              { value: "active", label: "Active" },
+              { value: "inactive", label: "Inactive" },
+            ]}
+            onValueChange={(value) => updateParam("status", value ?? "")}
           >
-            <option value="">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <select
-            aria-label="Product stock"
-            value={stock}
-            onChange={(event) => updateParam("stock", event.target.value)}
-            className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-28 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+            <SelectTrigger
+              aria-label="Product status"
+              className="meta-font bg-surface-2 text-text-muted h-9 min-w-32 rounded-md border-(--glass-border) px-2.5 text-xs"
+            >
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={stock || null}
+            items={[
+              { value: "in", label: "In Stock" },
+              { value: "low", label: "Low Stock" },
+              { value: "out", label: "Out of Stock" },
+            ]}
+            onValueChange={(value) => updateParam("stock", value ?? "")}
           >
-            <option value="">All Stock</option>
-            <option value="in">In Stock</option>
-            <option value="low">Low Stock</option>
-            <option value="out">Out of Stock</option>
-          </select>
+            <SelectTrigger
+              aria-label="Product stock"
+              className="meta-font bg-surface-2 text-text-muted h-9 min-w-28 rounded-md border-(--glass-border) px-2.5 text-xs"
+            >
+              <SelectValue placeholder="All Stock" />
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="in">In Stock</SelectItem>
+              <SelectItem value="low">Low Stock</SelectItem>
+              <SelectItem value="out">Out of Stock</SelectItem>
+            </SelectContent>
+          </Select>
           <button
             type="button"
             aria-label="Reset product filters"

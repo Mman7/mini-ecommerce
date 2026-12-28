@@ -13,6 +13,13 @@ import { useCartStore } from "@/src/store/cart.store";
 import { useGlobalStore } from "@/src/store/global.store";
 import { AuthStatus } from "@/src/types/user";
 import { WishlistProductCard } from "@/src/components/profile/WishlistProductCard";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type SortKey = "recent" | "price-asc" | "price-desc" | "name";
 type WishlistItem = { product: Product; createdAt: string };
@@ -147,18 +154,31 @@ export default function WishlistContent() {
         {!loading && !error && items.length > 0 && (
           <label className="meta-font text-text-muted flex items-center gap-3 text-xs">
             Sort by
-            <select
+            <Select
               value={sort}
-              onChange={(event) =>
-                router.push(`/profile/wishlist?sort=${event.target.value}`)
-              }
-              className="bg-surface-2 text-foreground focus-visible:ring-primary rounded-md border border-white/10 px-3 py-2 outline-none focus-visible:ring-2"
+              items={[
+                { value: "recent", label: "Recently Added" },
+                { value: "price-asc", label: "Price: Low to High" },
+                { value: "price-desc", label: "Price: High to Low" },
+                { value: "name", label: "Name: A-Z" },
+              ]}
+              onValueChange={(value) => {
+                if (value) router.push(`/profile/wishlist?sort=${value}`);
+              }}
             >
-              <option value="recent">Recently Added</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="name">Name: A-Z</option>
-            </select>
+              <SelectTrigger
+                aria-label="Wishlist sort"
+                className="bg-surface-2 text-foreground h-9 rounded-md border-white/10"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="recent">Recently Added</SelectItem>
+                <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                <SelectItem value="name">Name: A-Z</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
         )}
       </header>

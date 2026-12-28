@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, RotateCcw, Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +16,13 @@ import {
   TableAction,
 } from "./index";
 import { yenCurrency } from "@/src/lib/currency";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function AdminOrderList({
   onStatisticsChange,
@@ -29,6 +36,11 @@ export function AdminOrderList({
   const searchParams = useSearchParams();
   const query = searchParams.get("search") ?? "";
   const [searchInput, setSearchInput] = useState(query);
+  const [previousQuery, setPreviousQuery] = useState(query);
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setSearchInput(query);
+  }
   const status = searchParams.get("status") ?? "";
   const page = Number(searchParams.get("page") ?? 1);
 
@@ -59,10 +71,6 @@ export function AdminOrderList({
     (value: string) => updateParam("search", value),
     300,
   );
-
-  useEffect(() => {
-    setSearchInput(query);
-  }, [query]);
 
   const columns: ColumnDef<AdminOrderListResponse["items"][number]>[] = [
     {
@@ -181,21 +189,35 @@ export function AdminOrderList({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <select
-              aria-label="Order status"
-              value={status}
-              onChange={(event) => updateParam("status", event.target.value)}
-              className="meta-font bg-surface-2 text-text-muted focus:border-primary h-9 min-w-36 rounded-md border border-(--glass-border) px-2.5 text-xs outline-none"
+            <Select
+              value={status || null}
+              items={[
+                { value: "PENDING", label: "Pending" },
+                { value: "PAID", label: "Paid" },
+                { value: "PROCESSING", label: "Processing" },
+                { value: "SHIPPED", label: "Shipped" },
+                { value: "DELIVERED", label: "Delivered" },
+                { value: "CANCELLED", label: "Cancelled" },
+                { value: "REFUNDED", label: "Refunded" },
+              ]}
+              onValueChange={(value) => updateParam("status", value ?? "")}
             >
-              <option value="">All Status</option>
-              <option value="PENDING">Pending</option>
-              <option value="PAID">Paid</option>
-              <option value="PROCESSING">Processing</option>
-              <option value="SHIPPED">Shipped</option>
-              <option value="DELIVERED">Delivered</option>
-              <option value="CANCELLED">Cancelled</option>
-              <option value="REFUNDED">Refunded</option>
-            </select>
+              <SelectTrigger
+                aria-label="Order status"
+                className="meta-font bg-surface-2 text-text-muted h-9 min-w-36 rounded-md border-(--glass-border) px-2.5 text-xs"
+              >
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="PENDING">Pending</SelectItem>
+                <SelectItem value="PAID">Paid</SelectItem>
+                <SelectItem value="PROCESSING">Processing</SelectItem>
+                <SelectItem value="SHIPPED">Shipped</SelectItem>
+                <SelectItem value="DELIVERED">Delivered</SelectItem>
+                <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                <SelectItem value="REFUNDED">Refunded</SelectItem>
+              </SelectContent>
+            </Select>
             <button
               type="button"
               aria-label="Reset order filters"
