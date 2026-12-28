@@ -1,15 +1,30 @@
 "use client";
-import { CloudUpload, Image as ImageIcon } from "lucide-react";
+import {
+  CloudUpload,
+  Image as ImageIcon,
+  Minus,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { productApi } from "../../../../api/product.api";
 import { categoryApi } from "../../../../api/category.api";
 import { toast } from "@/components/ui/toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatYen } from "@/src/lib/currency";
 
 export default function CreateProductPage() {
+  const router = useRouter();
   const [productName, setProductName] = useState("");
   const [sku, setSku] = useState("");
   const [slug, setSlug] = useState("");
@@ -58,6 +73,15 @@ export default function CreateProductPage() {
     setImage(event.dataTransfer.files?.[0]);
   }
 
+  function generateSku() {
+    const bytes = crypto.getRandomValues(new Uint8Array(4));
+    const code = Array.from(bytes, (byte) => byte.toString(36).padStart(2, "0"))
+      .join("")
+      .slice(0, 6)
+      .toUpperCase();
+    setSku(`SKU-${code}`);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
@@ -76,6 +100,7 @@ export default function CreateProductPage() {
     const formData = new FormData();
     formData.append("name", productName.trim());
     if (slug.trim()) formData.append("slug", slug.trim());
+    if (sku.trim()) formData.append("sku", sku.trim());
     formData.append("description", description.trim());
     formData.append("price", price);
     if (category) formData.append("categoryId", category);
@@ -83,13 +108,13 @@ export default function CreateProductPage() {
     formData.append("reorderAt", threshold || "0");
     formData.append("thumbnail", imageFile);
     try {
-      await productApi.admin.create(formData);
-      setMessage("Product created successfully.");
+      const createdProduct = await productApi.admin.create(formData);
       toast.add({
         title: "Product created",
         description: `${productName.trim()} was saved successfully.`,
         type: "success",
       });
+      router.push(`/dashboard/products/${createdProduct.productId}`);
     } catch (error) {
       const description =
         error instanceof Error ? error.message : "Unable to create product.";
@@ -181,12 +206,23 @@ export default function CreateProductPage() {
                 </Field>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="SKU">
-                    <input
-                      value={sku}
-                      onChange={(event) => setSku(event.target.value)}
-                      placeholder="PLSH-MDNT-001"
-                      className="form-input"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={sku}
+                        onChange={(event) => setSku(event.target.value)}
+                        placeholder="PLSH-MDNT-001"
+                        className="form-input min-w-0 flex-1 font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={generateSku}
+                        title="Generate random SKU"
+                        aria-label="Generate random SKU"
+                        className="text-text-muted hover:text-primary hover:border-primary flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-md border border-(--glass-border) transition"
+                      >
+                        <RefreshCw size={16} />
+                      </button>
+                    </div>
                   </Field>
                 </div>
               </div>
@@ -254,23 +290,21 @@ export default function CreateProductPage() {
                 <SectionTitle title="Inventory" />
                 <div className="space-y-4">
                   <Field label="Stock Quantity">
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberCounter
                       value={stock}
-                      onChange={(event) => setStock(event.target.value)}
+                      onChange={setStock}
+                      min={0}
                       placeholder="0"
-                      className="form-input"
+                      ariaLabel="Stock quantity"
                     />
                   </Field>
                   <Field label="Low Stock Threshold">
-                    <input
-                      type="number"
-                      min="0"
+                    <NumberCounter
                       value={threshold}
-                      onChange={(event) => setThreshold(event.target.value)}
+                      onChange={setThreshold}
+                      min={0}
                       placeholder="5"
-                      className="form-input"
+                      ariaLabel="Low stock threshold"
                     />
                   </Field>
                 </div>
@@ -281,19 +315,27 @@ export default function CreateProductPage() {
           <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
             <section className="bg-surface-2 rounded-lg p-5">
               <AsideTitle title="Category" />
-              <select
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                aria-label="Product category"
-                className="form-input h-auto w-full"
+              <Select
+                value={category || null}
+                onValueChange={(value) => setCategory(value ?? "")}
               >
-                <option value="">Select category...</option>
-                {categories.map((item) => (
-                  <option key={item.categoryId} value={String(item.categoryId)}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="Product category"
+                  className="form-input h-auto w-full"
+                >
+                  <SelectValue placeholder="Select category..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((item) => (
+                    <SelectItem
+                      key={item.categoryId}
+                      value={String(item.categoryId)}
+                    >
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </section>
 
             <section className="bg-surface-2 rounded-lg p-5">
@@ -379,6 +421,60 @@ function Field({
       <span className="meta-font text-text-muted block text-xs">{label}</span>
       {children}
     </label>
+  );
+}
+
+function NumberCounter({
+  value,
+  onChange,
+  min,
+  placeholder,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  min: number;
+  placeholder: string;
+  ariaLabel: string;
+}) {
+  const current = value === "" ? min : Number(value);
+
+  function update(next: number) {
+    onChange(String(Math.max(min, next)));
+  }
+
+  return (
+    <div className="flex h-10.5 w-full items-center overflow-hidden rounded-md border border-(--glass-border) bg-(--surface-2)">
+      <button
+        type="button"
+        aria-label={`Decrease ${ariaLabel.toLowerCase()}`}
+        disabled={!Number.isFinite(current) || current <= min}
+        onClick={() => update((Number.isFinite(current) ? current : min) - 1)}
+        className="text-text-muted hover:text-primary hover:bg-surface-3 flex h-full w-11 shrink-0 items-center justify-center border-r border-(--glass-border) transition disabled:cursor-not-allowed disabled:opacity-35"
+      >
+        <Minus size={15} />
+      </button>
+      <input
+        type="number"
+        min={min}
+        value={value}
+        onChange={(event) => {
+          const next = event.target.value;
+          onChange(next === "" || Number(next) >= min ? next : String(min));
+        }}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className="number-input-no-spinner min-w-0 flex-1 self-stretch border-0 bg-transparent px-3 text-center text-sm text-(--foreground) outline-none"
+      />
+      <button
+        type="button"
+        aria-label={`Increase ${ariaLabel.toLowerCase()}`}
+        onClick={() => update((Number.isFinite(current) ? current : min) + 1)}
+        className="text-text-muted hover:text-primary hover:bg-surface-3 flex h-full w-11 shrink-0 items-center justify-center border-l border-(--glass-border) transition"
+      >
+        <Plus size={15} />
+      </button>
+    </div>
   );
 }
 

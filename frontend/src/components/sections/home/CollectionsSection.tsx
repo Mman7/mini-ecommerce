@@ -6,6 +6,7 @@ import {
   SlideInBackground,
 } from "../../motion/SlideInBackground";
 import { TextInView } from "../../motion/TextInView";
+import Link from "next/dist/client/link";
 
 export type CollectionItem = {
   id: string;
@@ -35,25 +36,25 @@ const collectionLayout: CollectionLayoutConfig[] = [
     wrapperClass: "col-span-4",
     objectPosition: "center",
     direction: "left",
-    delay: 0.5,
+    delay: 0.2,
   },
   {
     wrapperClass: "col-span-2",
     objectPosition: "top",
     direction: "right",
-    delay: 0.5,
+    delay: 0.2,
   },
   {
     wrapperClass: "col-span-2",
     objectPosition: "bottom",
     direction: "top",
-    delay: 0.5,
+    delay: 0.2,
   },
   {
     wrapperClass: "col-span-4",
     objectPosition: "center",
     direction: "bottom",
-    delay: 0.5,
+    delay: 0.2,
   },
 ];
 
@@ -85,7 +86,6 @@ function CollectionCard({ item, config }: CollectionCardProps) {
 }
 
 export function CollectionsSection({ items }: CollectionsSectionProps) {
-  // TODO get collection items from API or context if needed
   return (
     <section className="padding-inline mt-16 space-y-6">
       <div className="flex items-end justify-between gap-4">
@@ -93,12 +93,12 @@ export function CollectionsSection({ items }: CollectionsSectionProps) {
           description="Each collection is a shelf of stories, textures, and tiny details designed to feel handcrafted and precious."
           title="Our Artisanal Collections"
         />
-        <a
+        <Link
           className="meta-font text-primary-soft hidden text-xs sm:block"
           href="/products"
         >
           View All Collections
-        </a>
+        </Link>
       </div>
       <div className="grid-cols-6 grid-rows-2 flex-col gap-8 lg:grid">
         {items.map((item, index) => {

@@ -11,6 +11,7 @@ const cartItemSelect = {
       product: {
         select: {
           name: true,
+          sku: true,
           slug: true,
           description: true,
           price: true,

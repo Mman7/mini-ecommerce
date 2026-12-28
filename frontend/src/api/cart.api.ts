@@ -9,6 +9,7 @@ export type CartProductImage = {
 
 export type CartProduct = {
   name: string;
+  sku: string | null;
   description: string;
   price: string | number;
   isActive: boolean;
