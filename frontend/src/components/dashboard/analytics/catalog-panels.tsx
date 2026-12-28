@@ -1,4 +1,5 @@
 import { BarChart3 } from "lucide-react";
+import Image from "next/image";
 import {
   DEFAULT_PRODUCT_IMAGE,
   getSeededProductImage,
@@ -67,11 +68,13 @@ export function TopProductsPanel({
             key={product.productId}
             className="bg-surface-3 flex items-center gap-3 rounded-md p-2 px-6 py-3 pr-10"
           >
-            <img
+            <Image
               src={getSeededProductImage(
                 product.image?.url || DEFAULT_PRODUCT_IMAGE,
               )}
               alt={product.image?.altText || product.name}
+              width={40}
+              height={40}
               className="h-10 w-10 rounded object-cover"
             />
             <div className="min-w-0 flex-1">

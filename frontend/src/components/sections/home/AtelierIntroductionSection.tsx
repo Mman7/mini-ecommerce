@@ -1,5 +1,4 @@
 import { Button } from "@/src/components/ui/Button";
-import { ImageWithFallback } from "@/src/components/ui/ImageWithFallback";
 import Image from "next/image";
 import { TextInView } from "@/src/components/motion/TextInView";
 

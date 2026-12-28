@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Minus, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { cartApi, type Cart, type CartItem } from "@/src/api/cart.api";
+import { useCallback, useEffect, useState } from "react";
+import { cartApi, type CartItem } from "@/src/api/cart.api";
 import { useCartStore } from "@/src/store/cart.store";
 import { useGlobalStore } from "@/src/store/global.store";
 import { AuthStatus } from "@/src/types/user";
@@ -269,7 +269,7 @@ export default function ShoppingCartPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<string | null>(null);
 
-  async function loadCart() {
+  const loadCart = useCallback(async () => {
     setLoadState("loading");
     setError("");
     await refreshCart();
@@ -282,12 +282,15 @@ export default function ShoppingCartPage() {
     } else {
       setLoadState("ready");
     }
-  }
+  }, [refreshCart]);
 
   useEffect(() => {
-    if (authStatus === AuthStatus.Authenticated) void loadCart();
-    if (authStatus === AuthStatus.Unauthenticated) setLoadState("unauthorized");
-  }, [authStatus]);
+    if (authStatus === AuthStatus.Authenticated) {
+      queueMicrotask(() => void loadCart());
+    } else if (authStatus === AuthStatus.Unauthenticated) {
+      queueMicrotask(() => setLoadState("unauthorized"));
+    }
+  }, [authStatus, loadCart]);
 
   async function changeQuantity(item: CartItem, quantity: number) {
     if (quantity < 1 || quantity > item.product.stock) return;

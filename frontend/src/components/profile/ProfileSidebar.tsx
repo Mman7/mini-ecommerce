@@ -5,7 +5,6 @@ import {
   LogOut,
   MapPin,
   Package,
-  Settings,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";

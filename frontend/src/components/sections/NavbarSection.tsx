@@ -170,7 +170,7 @@ export function NavbarSection() {
 
             <div className="hidden flex-1 items-center justify-center gap-6 lg:flex">
               <ul className="flex items-center gap-6 text-sm">
-                {navLinks.map((link, i) => (
+                {navLinks.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.link || "#"}

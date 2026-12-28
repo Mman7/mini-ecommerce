@@ -18,7 +18,7 @@ export function HeroSection() {
               className="meta-font text-secondary border-secondary bg-secondary/15 inline-flex rounded-full border px-3 py-1 text-xs tracking-[0.12em] xl:px-4 xl:py-1.5 xl:text-sm"
               delay={0.12}
             >
-              <p>Tokyo's Curated Sanctuary</p>
+              <p>Tokyo&apos;s Curated Sanctuary</p>
             </TextInView>
             <TextInView delay={0.16}>
               <h1 className="title-font text-3xl leading-tight font-semibold sm:text-5xl xl:text-6xl">
@@ -38,7 +38,7 @@ export function HeroSection() {
                 }}
               >
                 Discover an exquisite collection of luxury plushies, handcrafted
-                stationery, and artisanal treasures from the heart of Tokyo's
+                stationery, and artisanal treasures from the heart of Tokyo&apos;s
                 boutique culture.
               </p>
             </TextInView>

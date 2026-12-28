@@ -64,15 +64,12 @@ export default function FiltersSidebar({
   const priceRangeId = `${idPrefix}-price-range`;
   const inStockId = `${idPrefix}-in-stock`;
 
-  function getPriceRange(): [number, number] {
-    return [
+  useEffect(() => {
+    const nextPriceRange: [number, number] = [
       normalizePrice(searchParams.get("minPrice"), 0),
       normalizePrice(searchParams.get("maxPrice"), PRICE_MAX),
     ];
-  }
-
-  useEffect(() => {
-    setPriceRange(getPriceRange());
+    queueMicrotask(() => setPriceRange(nextPriceRange));
   }, [searchParams]);
 
   useEffect(() => {

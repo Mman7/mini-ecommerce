@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -525,11 +526,13 @@ export default function AdminOrderDetailPage() {
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="bg-surface-2 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg">
                       {item.product.productImages[0]?.url ? (
-                        <img
+                        <Image
                           src={getSeededProductImage(
                             item.product.productImages[0].url,
                           )}
                           alt={item.product.name}
+                          width={56}
+                          height={56}
                           className="h-full w-full object-cover"
                         />
                       ) : (

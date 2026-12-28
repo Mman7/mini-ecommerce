@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 import {
   CalendarDays,
@@ -81,9 +82,11 @@ function ImageThumb({
   size: string;
 }) {
   return (
-    <img
+    <Image
       src={getSeededProductImage(src || DEFAULT_PRODUCT_IMAGE)}
       alt={alt}
+      width={48}
+      height={48}
       className={`${size} shrink-0 rounded object-cover`}
     />
   );
@@ -96,7 +99,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRange, setSelectedRange] = useState<DateRange>("7d");
 
-  async function loadOverview(range: DateRange = selectedRange) {
+  const loadOverview = useCallback(async (range: DateRange) => {
     setLoading(true);
     setError(null);
     try {
@@ -112,11 +115,11 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadOverview("7d");
-  }, []);
+    queueMicrotask(() => void loadOverview("7d"));
+  }, [loadOverview]);
 
   const summary = overview?.summary;
   const today = new Intl.DateTimeFormat("en-MY", {
@@ -175,7 +178,7 @@ export default function DashboardPage() {
           <span className="text-text-muted">{error}</span>
           <button
             type="button"
-            onClick={() => void loadOverview()}
+            onClick={() => void loadOverview(selectedRange)}
             className="meta-font text-primary inline-flex items-center gap-2 text-xs font-semibold"
           >
             <RefreshCw size={13} /> Try again

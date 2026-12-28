@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, CheckCircle2, Gift, Gem, Handshake } from "lucide-react";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { TextInView } from "@/src/components/motion/TextInView";
 import Image from "next/image";
 import { Button } from "@/src/components/ui/Button";
@@ -298,13 +299,13 @@ export function CuratedWorldSection() {
               <p className="text-text-muted mt-2 max-w-xs text-sm leading-6">
                 {category.description}
               </p>
-              <a
+              <Link
                 href="/products"
                 className="meta-font text-primary-soft mt-4 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
               >
                 Discover{" "}
                 <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-              </a>
+              </Link>
             </div>
           </TextInView>
         ))}

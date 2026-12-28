@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowUpRight, Bell, LogOut, Menu, Store, X } from "lucide-react";
+import { ArrowUpRight, LogOut, Menu, Store, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { authApi } from "@/src/api/auth.api";
 import { useCartStore } from "@/src/store/cart.store";
 import { useGlobalStore } from "@/src/store/global.store";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Drawer,
   DrawerContent,
@@ -210,7 +211,7 @@ function DashboardBrand({ compact = false }: { compact?: boolean }) {
       href="/dashboard"
       className={`flex items-center ${compact ? "gap-2" : "justify-center px-7 py-8"}`}
     >
-      <img src="/Shared/logo.png" alt="logo" className="h-8 w-8" />
+      <Image src="/Shared/logo.png" alt="logo" width={32} height={32} className="h-8 w-8" />
       <span
         className={`title-font block font-semibold tracking-wide whitespace-nowrap ${compact ? "text-primary-soft text-sm" : "text-foreground text-xl"}`}
       >

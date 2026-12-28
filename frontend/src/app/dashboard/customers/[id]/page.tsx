@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  CalendarDays,
   Check,
   Clipboard,
   Mail,
-  Phone,
   ShoppingBag,
   UserRound,
   CircleCheck,
@@ -498,7 +496,7 @@ function CopyButton({
   );
 }
 
-function CustomerCard({ customer }: { customer: any }) {
+function CustomerCard({ customer }: { customer: CustomerDetail }) {
   return (
     <div className="flex w-full min-w-0 flex-col items-center gap-4 xl:w-auto xl:flex-row">
       <div className="bg-secondary/20 text-secondary ring-secondary/30 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-xl font-semibold ring-1">

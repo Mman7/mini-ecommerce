@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import { RefreshCw } from "lucide-react";
 import { DashboardHeading } from "../../../components/dashboard";
@@ -59,7 +59,7 @@ export default function DashboardAnalyticsPage() {
     {},
   );
 
-  async function loadOverview(range: AnalyticsRange = selectedRange) {
+  const loadOverview = useCallback(async (range: AnalyticsRange) => {
     setLoading(true);
     setError(null);
     try {
@@ -74,11 +74,11 @@ export default function DashboardAnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadOverview("30d");
-  }, []);
+    queueMicrotask(() => void loadOverview("30d"));
+  }, [loadOverview]);
 
   const filteredProducts = useMemo(
     () =>
@@ -144,7 +144,7 @@ export default function DashboardAnalyticsPage() {
     setRestockingId(productId);
     try {
       await productApi.admin.updateInventory(productId, targetStock, reorderAt);
-      await loadOverview();
+      await loadOverview(selectedRange);
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -181,7 +181,7 @@ export default function DashboardAnalyticsPage() {
           <span className="text-text-muted">{error}</span>
           <button
             type="button"
-            onClick={() => void loadOverview()}
+            onClick={() => void loadOverview(selectedRange)}
             className="meta-font text-primary-soft inline-flex items-center gap-2 text-xs"
           >
             <RefreshCw size={13} /> Try again

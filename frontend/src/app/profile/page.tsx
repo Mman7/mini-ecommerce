@@ -23,11 +23,13 @@ export default function ProfilePage() {
       return;
     }
 
-    setUser(authenticatedUser);
-    setForm({
-      name: authenticatedUser.name,
-      email: authenticatedUser.email,
-      phoneNumber: authenticatedUser.phoneNumber ?? "",
+    queueMicrotask(() => {
+      setUser(authenticatedUser);
+      setForm({
+        name: authenticatedUser.name,
+        email: authenticatedUser.email,
+        phoneNumber: authenticatedUser.phoneNumber ?? "",
+      });
     });
 
     userApi.addresses

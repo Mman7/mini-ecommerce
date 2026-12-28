@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import Image from "next/image";
 import type { CSSProperties } from "react";
 
 export type SlideDirection = "left" | "right" | "top" | "bottom";
@@ -58,9 +59,11 @@ export function SlideInBackground({
           ease: [0.22, 1, 0.36, 1],
         }}
       >
-        <img
+        <Image
           src={image}
           alt={alt}
+          fill
+          sizes="100vw"
           className="h-full w-full object-cover"
           style={{ objectPosition }}
         />

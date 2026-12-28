@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,13 +21,11 @@ type AuthPageProps = {
 export function AuthPage({ mode }: AuthPageProps) {
   const isLogin = mode === AuthMode.LOGIN;
   const login = useGlobalStore((state) => state.isLoggedIn);
+  const router = useRouter();
 
-  if (login) {
-    // Redirect to home page or any other page if already logged in
-    if (typeof window !== "undefined") {
-      window.location.href = "/";
-    }
-  }
+  useEffect(() => {
+    if (login) router.replace("/");
+  }, [login, router]);
 
   return (
     <main className="bg-background text-foreground relative min-h-dvh overflow-hidden lg:grid lg:grid-cols-2">

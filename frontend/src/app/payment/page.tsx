@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -78,14 +77,13 @@ export default function PaymentPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
-  const [card, setCard] = useState<CardFields>({
+  const [paymentMethod] = useState<PaymentMethod>("card");
+  const [card] = useState<CardFields>({
     name: "",
     number: "",
     expiry: "",
     cvc: "",
   });
-  const [billingSame, setBillingSame] = useState(true);
   const [action, setAction] = useState<"idle" | "processing" | "success">(
     "idle",
   );
