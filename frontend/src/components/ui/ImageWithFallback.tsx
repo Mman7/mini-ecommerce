@@ -2,10 +2,19 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { getSeededProductImage } from "@/src/path/product_image_path";
 
 interface ImageWithFallbackProps extends Omit<ImageProps, "src"> {
   src: string;
   fallbackSrc?: string;
+}
+
+function isSvgPlaceholder(src: string) {
+  try {
+    return new URL(src).hostname === "placehold.co";
+  } catch {
+    return false;
+  }
 }
 
 export function ImageWithFallback({
@@ -17,18 +26,19 @@ export function ImageWithFallback({
   onLoad,
   ...props
 }: ImageWithFallbackProps) {
-  const [isLoading, setIsLoading] = useState(Boolean(src));
-  const [hasError, setHasError] = useState(!src);
-  const [imageSrc, setImageSrc] = useState(src);
+  const resolvedSrc = getSeededProductImage(src);
+  const [isLoading, setIsLoading] = useState(Boolean(resolvedSrc));
+  const [hasError, setHasError] = useState(!resolvedSrc);
+  const [imageSrc, setImageSrc] = useState(resolvedSrc);
   const previousSrc = useRef(src);
 
   useEffect(() => {
     if (previousSrc.current === src) return;
     previousSrc.current = src;
-    setImageSrc(src);
-    setHasError(!src);
-    setIsLoading(Boolean(src));
-  }, [src]);
+    setImageSrc(resolvedSrc);
+    setHasError(!resolvedSrc);
+    setIsLoading(Boolean(resolvedSrc));
+  }, [resolvedSrc, src]);
 
   return (
     <div className="relative size-full overflow-hidden">
@@ -41,6 +51,7 @@ export function ImageWithFallback({
       {!hasError && (
         <Image
           {...props}
+          unoptimized={props.unoptimized ?? isSvgPlaceholder(imageSrc)}
           src={imageSrc}
           alt={alt}
           fill

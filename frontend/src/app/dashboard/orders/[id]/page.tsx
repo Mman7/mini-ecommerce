@@ -41,6 +41,7 @@ import {
 import { toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/src/components/ui/ConfirmDialog";
 import { yenCurrency as money } from "../../../../lib/currency";
+import { getSeededProductImage } from "@/src/path/product_image_path";
 const transitions: Record<string, string[]> = {
   PENDING: ["PAID"],
   PAID: ["PROCESSING"],
@@ -525,7 +526,9 @@ export default function AdminOrderDetailPage() {
                     <div className="bg-surface-2 flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg">
                       {item.product.productImages[0]?.url ? (
                         <img
-                          src={item.product.productImages[0].url}
+                          src={getSeededProductImage(
+                            item.product.productImages[0].url,
+                          )}
                           alt={item.product.name}
                           className="h-full w-full object-cover"
                         />

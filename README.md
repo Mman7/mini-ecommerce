@@ -4,26 +4,13 @@ A learning-focused full-stack storefront for a small gift and stationery shop. T
 
 This project is still evolving. Some frontend areas are connected to the API while others remain mock, seeded, or presentation-focused. The Compose setup is for development and is not production-ready as-is; see [Deployment](#deployment).
 
-## # Video Showcase
+## Video Showcase
 See the storefront and admin experience in action, including product browsing, product details, cart and checkout flows, customer account pages, wishlist functionality, and the admin dashboard.
 
-<!-- Replace the placeholder with the actual showcase video URL/embed. -->
+The videos show the current storefront and admin experience:
 
-🎥 HomePage
-
-
-
-
-
-https://github.com/user-attachments/assets/3ba2d6fe-7b0e-4345-b36f-d531f19da3d5
-
-https://github.com/user-attachments/assets/17c4f8f1-e4d0-46bf-9723-484a24a44771
-
-
-
-
-
-
+- [Storefront showcase](https://github.com/user-attachments/assets/3ba2d6fe-7b0e-4345-b36f-d531f19da3d5)
+- [Admin and account showcase](https://github.com/user-attachments/assets/17c4f8f1-e4d0-46bf-9723-484a24a44771)
 
 The showcase demonstrates the current state of the application and highlights both completed API-connected workflows and frontend areas that are still using mock or seeded data.
 
@@ -31,10 +18,10 @@ The showcase demonstrates the current state of the application and highlights bo
 ## What It Builds
 
 - A customer storefront with product browsing, product details, cart, checkout, profile, address, order, and wishlist screens.
-- An admin dashboard UI for product, category, customer, order, and settings workflows.
+- An admin dashboard UI for overview, analytics, product, category, customer, and order workflows.
 - An API for authentication, users and addresses, products, categories, carts, favourites, inventory, orders, admin operations, and Stripe payments.
 - Database workflows for stock checks and order fulfillment, including payment fulfillment from a verified Stripe webhook.
-- Product images stored locally in `uploads/` for development and in a persistent Docker volume for production, served from `/uploads`.
+- Admin-uploaded product images are stored locally in `uploads/` for development and in a persistent Docker volume for production, served from `/uploads`. Seeded demo products use the frontend's `/default-img.svg` illustration.
 
 Frontend completeness varies by page: payment and several API modules are connected, while some screens still use fixture or seeded data. Treat the UI as a work in progress rather than assuming every screen is backed by live API data.
 
@@ -110,8 +97,8 @@ The Compose configuration reads PostgreSQL settings from a root `.env` and backe
 Root `.env`:
 
 ```env
-POSTGRES_USER=admin
-POSTGRES_PASSWORD=change-me
+POSTGRES_USER=appuser
+POSTGRES_PASSWORD=replace-with-a-long-random-password
 POSTGRES_DB=appdb
 ```
 
@@ -120,10 +107,10 @@ Create `backend/.env.docker` with the following values. Set unique local JWT sec
 ```env
 DB_HOST=postgres
 DB_PORT=5432
-DB_USER=admin
-DB_PASSWORD=change-me
+DB_USER=appuser
+DB_PASSWORD=replace-with-a-long-random-password
 DB_NAME=appdb
-DATABASE_URL=postgresql://admin:change-me@postgres:5432/appdb?schema=public
+DATABASE_URL=postgresql://appuser:replace-with-a-long-random-password@postgres:5432/appdb?schema=public
 PORT=5000
 UPLOAD_DIR=/app/uploads
 JWT_ACCESS_SECRET=replace-with-a-long-random-access-secret
@@ -163,7 +150,7 @@ To stop the containers, run `docker compose down`. `docker compose down -v` also
 For host development, start PostgreSQL with `docker compose up -d postgres`. Create `backend/.env.local` using the same backend variables above, but set `DB_HOST=localhost` and use this database URL:
 
 ```env
-DATABASE_URL=postgresql://admin:change-me@localhost:5432/appdb?schema=public
+DATABASE_URL=postgresql://appuser:replace-with-a-long-random-password@localhost:5432/appdb?schema=public
 ```
 
 Install dependencies and start the backend:
@@ -202,13 +189,15 @@ The frontend proxies `/api` and `/uploads` to `http://localhost:5000` by default
 | `STRIPE_WEBHOOK_SECRET`                                   | Backend             | Stripe webhook signature secret; required for webhook verification                          |
 | `STRIPE_CURRENCY`                                         | Backend             | Payment currency; defaults to `jpy` in the payment service                                  |
 | `NEXT_PUBLIC_STRIPE_PUBLIC_KEY`                           | Frontend            | Stripe publishable key used by the browser checkout                                         |
+| `NEXT_PUBLIC_SITE_URL`                                    | Frontend            | Canonical site URL used for metadata; defaults to `http://localhost:3000`                  |
 | `BACKEND_URL`                                             | Frontend            | Rewrite target for `/api` and `/uploads`; defaults to `http://localhost:5000`               |
+| `TRUST_PROXY_HOPS`                                        | Backend             | Number of trusted reverse-proxy hops; defaults to `1`                                      |
 
 Keep real secrets in ignored environment files or a deployment secret manager. Never commit them. `NEXT_PUBLIC_*` values are browser-visible and must never contain secret keys.
 
 ## Frontend Areas
 
-The App Router includes the storefront home and about pages; product list and detail pages; login, registration, and password-recovery screens; cart, payment, and order confirmation; profile, saved addresses, orders, settings, and wishlist; and dashboard pages for products, categories, customers, orders, and settings. Dynamic pages use route segments such as `/products/[id]` and `/dashboard/orders/[id]`.
+The App Router includes the storefront home and about pages; product list and detail pages; login, registration, and password-recovery screens; cart, payment, and order confirmation; profile, saved addresses, orders, and wishlist; and dashboard pages for overview, analytics, products, categories, customers, and orders. There is no separate settings page. Dynamic pages use route segments such as `/products/[id]` and `/dashboard/orders/[id]`.
 
 Some areas use backend API clients under `frontend/src/api`; others still rely on mock or seed data. The frontend uses Next.js rewrites rather than requiring browser-side requests directly to a separate backend origin.
 
@@ -246,7 +235,7 @@ Stripe checkout calculates the amount from the signed-in user's current cart on 
 
 ## Seed Data and Demo Accounts
 
-The backend seed command is `npm run db:seed` (run from `backend/`, or through `docker compose exec backend npm run db:seed`). It clears existing records and generates demo customers, admins, catalog, and order data. One admin login is `admin@komorebi.com` / `Password123!`. These credentials are public in the seed source and are strictly for a local disposable database.
+The backend seed command is `npm run db:seed` (run from `backend/`, or through `docker compose exec backend npm run db:seed`). It clears existing records and generates demo customers, admins, catalog, and order data. Seeded product images use the frontend's `/default-img.svg`; admin-uploaded images use `/uploads/<filename>`. One admin login is `admin@komorebi.com` / `Password123!`. These credentials are public in the seed source and are strictly for a local disposable database.
 
 ## Useful Commands
 
@@ -311,6 +300,7 @@ The production overlay requires Docker Compose 2.24.4 or newer for the `!reset` 
 - [Product module](backend/module-doc/product-module.md)
 - [Cart module](backend/module-doc/cart-module.md)
 - [Order module](backend/module-doc/order-module.md)
+- [Stripe payment module](backend/module-doc/stripe-module.md)
 - [Category module](backend/module-doc/category-module.md)
 - [Inventory module](backend/module-doc/inventory-module.md)
 - [Admin module](backend/module-doc/admin-module.md)

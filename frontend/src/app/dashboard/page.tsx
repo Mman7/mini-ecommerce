@@ -29,7 +29,10 @@ import {
   StatCard,
   StatusPill,
 } from "../../components/dashboard";
-import { DEFAULT_PRODUCT_IMAGE } from "@/src/path/product_image_path";
+import {
+  DEFAULT_PRODUCT_IMAGE,
+  getSeededProductImage,
+} from "@/src/path/product_image_path";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +82,7 @@ function ImageThumb({
 }) {
   return (
     <img
-      src={src || DEFAULT_PRODUCT_IMAGE}
+      src={getSeededProductImage(src || DEFAULT_PRODUCT_IMAGE)}
       alt={alt}
       className={`${size} shrink-0 rounded object-cover`}
     />

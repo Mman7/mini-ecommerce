@@ -359,6 +359,8 @@ async function main() {
   console.log("");
   console.log("🛍️ Creating products...");
 
+  const defaultProductImage = "/default-img.svg";
+
   const productDefinitions = [
     // Luxury Plush
     {
@@ -725,10 +727,7 @@ async function main() {
 
       slug: product.slug,
 
-      imageUrl:
-        `https://placehold.co/1000x1000?text=` +
-        encodeURIComponent(definition.name) +
-        "-1",
+      imageUrl: defaultProductImage,
 
       price: product.price,
     });
@@ -743,10 +742,7 @@ async function main() {
         data: {
           productId: product.productId,
 
-          url:
-            `https://placehold.co/1000x1000?text=` +
-            encodeURIComponent(definition.name) +
-            `-${imageIndex + 1}`,
+          url: defaultProductImage,
 
           altText: `${definition.name} image ${imageIndex + 1}`,
 

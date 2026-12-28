@@ -1,5 +1,8 @@
 import { BarChart3 } from "lucide-react";
-import { DEFAULT_PRODUCT_IMAGE } from "@/src/path/product_image_path";
+import {
+  DEFAULT_PRODUCT_IMAGE,
+  getSeededProductImage,
+} from "@/src/path/product_image_path";
 import type { DashboardOverview } from "@/src/api/dashboard.api";
 import { Panel, SectionTitle } from "./analytics-primitives";
 
@@ -65,7 +68,9 @@ export function TopProductsPanel({
             className="bg-surface-3 flex items-center gap-3 rounded-md p-2 px-6 py-3 pr-10"
           >
             <img
-              src={product.image?.url || DEFAULT_PRODUCT_IMAGE}
+              src={getSeededProductImage(
+                product.image?.url || DEFAULT_PRODUCT_IMAGE,
+              )}
               alt={product.image?.altText || product.name}
               className="h-10 w-10 rounded object-cover"
             />
