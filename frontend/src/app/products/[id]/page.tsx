@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { productApi } from "../../../api/product.api";
+import { productApi, type Product } from "../../../api/product.api";
 import ProductDetailInteractive from "../../../components/sections/ProductDetailInteractive";
 import {
   Breadcrumb,
@@ -56,9 +56,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     throw error;
   }
 
-  const recommendations = (await productApi.recommended(5))
-    .filter((item) => item.productId !== product.productId)
-    .slice(0, 4);
+  let recommendations: Product[] = [];
+  try {
+    recommendations = (await productApi.recommended(5))
+      .filter((item) => item.productId !== product.productId)
+      .slice(0, 4);
+  } catch {
+    // Keep the purchased product page available when recommendations are down.
+  }
   const category = product.category?.name ?? "Collectibles";
 
   return (

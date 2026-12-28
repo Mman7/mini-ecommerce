@@ -258,7 +258,7 @@ Run backend commands from `backend/` and frontend commands from `frontend/`.
 | Docker   | `docker compose down`       | Stop local services                                |
 | Docker   | `docker compose down -v`    | Stop services and remove persisted database data   |
 
-Backend tests are available with `cd backend && npm test` (Vitest). The frontend package does not define a test script.
+Backend tests are available with `cd backend && npm test` (Vitest). Frontend browser coverage uses Playwright. From `frontend/`, run `npm run test:e2e` (install its browser once with `npx playwright install chromium`). These tests start the Next.js app and a deterministic mock API, and cover catalog rendering, cart updates, customer/admin access, and the checkout address requirement. They do not exercise PostgreSQL, live Stripe, or the production webhook; run a separate staging checkout before accepting payments.
 
 ## Stripe Local Testing
 

@@ -3,10 +3,6 @@ import Link from "next/link";
 import { productApi, type Product } from "@/src/api/product.api";
 import { FavoriteButton } from "@/src/components/ui/FavoriteButton";
 import { ImageWithFallback } from "@/src/components/ui/ImageWithFallback";
-import {
-  DisplayProduct,
-  fallbackProducts2,
-} from "@/src/path/fallback_image_path";
 import { DEFAULT_PRODUCT_IMAGE } from "@/src/path/product_image_path";
 import { formatYen } from "@/src/lib/currency";
 import {
@@ -17,24 +13,27 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 
-function toDisplayProduct(
-  product: Product,
-  index: number,
-  fallbackProducts: DisplayProduct[],
-): DisplayProduct {
+type DisplayProduct = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  price: string;
+  image: string;
+};
+
+function toDisplayProduct(product: Product): DisplayProduct {
   const image =
     product.productImages.find((item) => item.isThumbnail) ??
     product.productImages[0];
   const imageUrl = normalizeImageUrl(image?.url);
   return {
-    slug: product.slug ?? `product-${index}`,
-    id: String(product.productId ?? `product-${index}`),
+    slug: product.slug,
+    id: String(product.productId),
     name: product.name,
-    category: "From the atelier",
+    category: product.category?.name ?? "From the atelier",
     price: formatYen(product.price),
     image: imageUrl || DEFAULT_PRODUCT_IMAGE,
-    label: index === 0 ? "Recommended" : "Curated",
-    isFallback: !imageUrl,
   };
 }
 
@@ -45,21 +44,12 @@ function normalizeImageUrl(url?: string) {
   return uploadsIndex >= 0 ? normalized.slice(uploadsIndex) : normalized;
 }
 
-async function loadProducts(
-  loader: () => Promise<Product[]>,
-  fallbackSet = fallbackProducts2,
-) {
+async function loadProducts(loader: () => Promise<Product[]>) {
   try {
     const products = await loader();
-    return products.length
-      ? products
-          .slice(0, 8)
-          .map((product, index) =>
-            toDisplayProduct(product, index, fallbackSet),
-          )
-      : fallbackSet;
+    return products.slice(0, 8).map(toDisplayProduct);
   } catch {
-    return fallbackSet;
+    return [];
   }
 }
 
@@ -68,7 +58,6 @@ function ProductTile({
   large = false,
 }: {
   product: DisplayProduct;
-  index: number;
   large?: boolean;
 }) {
   return (
@@ -86,20 +75,15 @@ function ProductTile({
             }
             className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
           />
-          <span className="meta-font text-primary-soft absolute top-3 left-3 bg-black/70 px-2 py-1 text-sm tracking-wide">
-            {product.label}
-          </span>
         </div>
         <div className="space-y-1 pt-4">
           <div className="flex items-start justify-between gap-3">
             <h3 className="heading-font truncate text-base font-medium">
               {product.name}
             </h3>
-            {!product.isFallback && (
-              <span className="meta-font text-primary-soft shrink-0 text-sm">
-                {product.price}
-              </span>
-            )}
+            <span className="meta-font text-primary-soft shrink-0 text-sm">
+              {product.price}
+            </span>
           </div>
           <p className="meta-font text-text-muted text-[11px] tracking-wide uppercase">
             {product.category}
@@ -112,10 +96,7 @@ function ProductTile({
 }
 
 export async function KomorebiEditSection() {
-  const products = await loadProducts(
-    () => productApi.recommended(8),
-    fallbackProducts2,
-  );
+  const products = await loadProducts(() => productApi.recommended(8));
   return (
     <section className="padding-inline mt-28 md:mt-36">
       <Carousel opts={{ align: "start", loop: true }} continuous speed={20}>
@@ -131,24 +112,30 @@ export async function KomorebiEditSection() {
           <div className="flex items-center gap-3">
             <CarouselPrevious className="static my-0 shrink-0" />
             <CarouselNext className="static my-0 shrink-0" />
-            <a
+            <Link
               href="/products"
               className="meta-font text-primary-soft hidden items-center gap-2 text-xs sm:flex"
             >
               View All <ArrowRight className="size-4" />
-            </a>
+            </Link>
           </div>
         </div>
-        <CarouselContent>
-          {products.map((product, index) => (
-            <CarouselItem
-              key={product.id}
-              className="basis-[78%] sm:basis-[48%] lg:basis-[32%] xl:basis-[24%]"
-            >
-              <ProductTile product={product} index={index} />
-            </CarouselItem>
-          ))}
-        </CarouselContent>
+        {products.length ? (
+          <CarouselContent>
+            {products.map((product) => (
+              <CarouselItem
+                key={product.id}
+                className="basis-[78%] sm:basis-[48%] lg:basis-[32%] xl:basis-[24%]"
+              >
+                <ProductTile product={product} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        ) : (
+          <p className="text-text-muted py-8 text-sm" role="status">
+            Featured products are unavailable right now. Please browse the shop.
+          </p>
+        )}
       </Carousel>
     </section>
   );
@@ -163,7 +150,7 @@ export async function NewArrivalsSection() {
       sortOrder: "desc",
     });
     return response.items;
-  }, fallbackProducts2);
+  });
   return (
     <section className="padding-inline mt-28 md:mt-36">
       <Carousel opts={{ align: "start", loop: true }} continuous speed={20}>
@@ -182,24 +169,30 @@ export async function NewArrivalsSection() {
           <div className="flex items-center gap-3">
             <CarouselPrevious className="static my-0 shrink-0" />
             <CarouselNext className="static my-0 shrink-0" />
-            <a
+            <Link
               href="/products"
               className="meta-font text-primary-soft hidden items-center gap-2 text-xs sm:flex"
             >
               View All <ArrowRight className="size-4" />
-            </a>
+            </Link>
           </div>
         </div>
-        <CarouselContent>
-          {products.map((product, index) => (
-            <CarouselItem
-              key={product.id}
-              className="basis-[78%] sm:basis-[48%] lg:basis-[32%] xl:basis-[24%]"
-            >
-              <ProductTile product={product} index={index} />
-            </CarouselItem>
-          ))}
-        </CarouselContent>
+        {products.length ? (
+          <CarouselContent>
+            {products.map((product) => (
+              <CarouselItem
+                key={product.id}
+                className="basis-[78%] sm:basis-[48%] lg:basis-[32%] xl:basis-[24%]"
+              >
+                <ProductTile product={product} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        ) : (
+          <p className="text-text-muted py-8 text-sm" role="status">
+            New arrivals will appear here when products are available.
+          </p>
+        )}
       </Carousel>
       <div className="sr-only">
         <Heart aria-hidden="true" />

@@ -78,6 +78,11 @@ web_modules/
 # Next.js build output
 .next
 out
+playwright-report/
+test-results/
+blob-report/
+/frontend/AGENTS.md
+/frontend/CLAUDE.md
 
 # Nuxt.js build / generate output
 .nuxt

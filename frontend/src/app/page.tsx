@@ -3,11 +3,6 @@ import {
   CollectionsSection,
 } from "@/src/components/sections/home/CollectionsSection";
 import { HeroSection } from "@/src/components/sections/home/HeroSection";
-import { NewsletterSection } from "@/src/components/sections/home/NewsletterSection";
-import {
-  type Testimonial,
-  TestimonialsSection,
-} from "@/src/components/sections/home/TestimonialsSection";
 import { AtelierIntroductionSection } from "@/src/components/sections/home/AtelierIntroductionSection";
 import {
   AtelierPhilosophySection,
@@ -50,30 +45,6 @@ const collections: CollectionItem[] = [
   },
 ];
 
-const testimonials: Testimonial[] = [
-  {
-    id: "t1",
-    name: "Emilia",
-    role: "Collector",
-    quote:
-      "The attention to detail in every plushie is simply breathtaking. It's not just a gift store; it's a curated experience of joy.",
-  },
-  {
-    id: "t2",
-    name: "Sora",
-    role: "Gift Hunter",
-    quote:
-      "Finally, a place that treats stationery with the respect it deserves. The glass pens are a dream to use for my sketches.",
-  },
-  {
-    id: "t3",
-    name: "Milo",
-    role: "Artist",
-    quote:
-      "The packaging alone is worth the visit. Every order feels like a personal treasure being handed over in Tokyo.",
-  },
-];
-
 export default function Home() {
   return (
     <main>
@@ -88,8 +59,6 @@ export default function Home() {
       <WhyShopSection />
       <GiftGuideSection />
       <VisualGallerySection />
-      <TestimonialsSection entries={testimonials} />
-      <NewsletterSection />
       <FinalCtaSection />
     </main>
   );
