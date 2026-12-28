@@ -34,7 +34,7 @@ The showcase demonstrates the current state of the application and highlights bo
 - An admin dashboard UI for product, category, customer, order, and settings workflows.
 - An API for authentication, users and addresses, products, categories, carts, favourites, inventory, orders, admin operations, and Stripe payments.
 - Database workflows for stock checks and order fulfillment, including payment fulfillment from a verified Stripe webhook.
-- Local product image storage served from `/uploads`.
+- Product images stored locally in `uploads/` for development and in a persistent Docker volume for production, served from `/uploads`.
 
 Frontend completeness varies by page: payment and several API modules are connected, while some screens still use fixture or seeded data. Treat the UI as a work in progress rather than assuming every screen is backed by live API data.
 
@@ -93,7 +93,7 @@ frontend/
   src/lib/                Shared frontend helpers
   public/                 Static assets
 postgres/                 Custom PostgreSQL image configuration
-uploads/                  Local uploaded files, mounted into the API container
+uploads/                   Local uploaded files for development
 docker-compose*.yml       Development and production-overlay Compose files
 ```
 
@@ -105,7 +105,7 @@ docker-compose*.yml       Development and production-overlay Compose files
 
 ## Quick Start: Docker
 
-The Compose configuration reads PostgreSQL settings from a root `.env` and backend settings from `backend/.env.docker`. Those files are ignored by Git and are not included as templates. Create them locally before starting the containers.
+The Compose configuration reads PostgreSQL settings from a root `.env` and backend settings from `backend/.env.docker`. Both are ignored by Git. Copy `.env.example` to `.env` and `backend/.env.docker.example` to `backend/.env.docker`. These templates use matching local database credentials; replace the placeholder passwords and secrets before use.
 
 Root `.env`:
 
@@ -148,7 +148,7 @@ docker compose exec backend npx prisma generate
 docker compose exec backend npx prisma migrate deploy
 ```
 
-Optional: load demo data with `docker compose exec backend npm run db:seed`. **The seed script deletes existing application records before inserting demo data. Do not run it against data you need to keep.** It creates local demo accounts, including `admin@komorebi.com` with password `Password123!`; use only in a disposable development database and change/remove these credentials before any public deployment.
+Optional: load demo data with `docker compose exec backend npm run db:seed`. **The seed script deletes existing application records before inserting demo data. Do not run it against data you need to keep.** It creates local demo accounts, including `admin@komorebi.com` with password `Password123!`; use only in a disposable development database.
 
 Open:
 
@@ -285,25 +285,25 @@ Copy the CLI-generated `whsec_...` secret into the backend environment and resta
 
 ### Current status
 
-The base Dockerfiles include production build stages, and the Compose override selects development stages for the default local workflow. The production overlay removes PostgreSQL's host port and uses the production image stages, but it is still not a complete public deployment: it publishes backend and frontend ports directly, does not configure HTTPS/ingress or operational safeguards, and does not pass `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` as a frontend build argument. Configure those pieces before exposing it publicly.
+The base Dockerfiles include production build stages. The production overlay keeps PostgreSQL and the API private, exposes the frontend only on host loopback, and passes the Stripe publishable key at build time. It does not install or configure a reverse proxy, TLS certificate, backup destination, or monitoring provider. Those depend on the host where the app is deployed.
 
 ### Before a production deployment
 
-1. Build the existing production stages and ensure the frontend build receives the correct `BACKEND_URL` and `NEXT_PUBLIC_STRIPE_PUBLIC_KEY` (the current frontend Dockerfile declares only `BACKEND_URL` as a build argument).
-2. Configure production-only environment variables through the hosting platform's secret manager. Use strong unique JWT secrets, production database credentials, the correct `DATABASE_URL`, Stripe live keys, and the production webhook secret.
-3. Put the services behind HTTPS and a reverse proxy or managed ingress; avoid publishing the API directly if the ingress can route it. Configure secure cookies, allowed origins/hosts, request limits, and appropriate logging for the public domain.
-4. Persist and back up PostgreSQL and uploaded files. Keep PostgreSQL private; the production Compose overlay removes its published host port.
-5. Run `prisma migrate deploy` as a controlled release step before routing traffic to a new backend version. Do not run the destructive seed script in production.
-6. Add health checks, monitoring, restore procedures, and broader automated tests before treating the service as production-ready.
+1. Copy `.env.example` to a deployment-only environment file and set strong unique credentials. Keep it out of Git. Set `DATABASE_URL` to the same database/user/password as `POSTGRES_*`; use Stripe live keys and the matching webhook secret. The Compose production config refuses to start without the database URL and JWT/Stripe secrets.
+2. Build and start with `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up --build -d`. The frontend is reachable on `127.0.0.1:3000`; configure the host reverse proxy to route the public HTTPS site there. The API is reachable only inside the Compose network.
+3. Before starting the new application version, run migrations as a separate release step: `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml run --rm backend npm run db:migrate`. Do not run `db:seed` or `db:reset` in production. Neither `npm start` nor `npm run dev` automatically migrates or seeds anymore.
+4. PostgreSQL and production uploads use named Docker volumes. Back them up to storage outside the host and periodically verify restoration. Example database dump: `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > appdb.sql`. A Docker volume is persistent across container replacement, but it is not a backup.
+5. Configure TLS and proxy forwarding for HTTPS. Set `TRUST_PROXY_HOPS` to the actual number of trusted proxy hops. `secure` auth cookies are enabled when `NODE_ENV=production`; backend responses include baseline security headers and a global request limit.
+6. Configure host-level monitoring, alerting, and off-host backups. Health endpoints are `/healthz` for the API and the frontend root for Compose checks. Use the existing `npm test`, backend build, frontend lint, and frontend build commands in your release pipeline.
 
-The production overlay can be exercised with `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`. This builds the final production stages, but it does not supply production secrets or provide TLS, backups, or monitoring.
+The production overlay requires Docker Compose 2.24.4 or newer for the `!reset` merge tag. It builds the production stages and intentionally requires deployment environment values; it cannot provision a domain, TLS, external backups, or monitoring by itself.
 
 ## Known Gaps
 
 - Some storefront and dashboard pages are UI demonstrations or use mock/seeded data; frontend integration is not complete across all workflows.
 - Backend unit tests exist for order status transitions and payment fulfillment validation; broad integration and frontend tests are not configured. Run backend tests with `npm test` from `backend/`.
 - There is no standalone file API. Admin product create/update image routes use Multer upload middleware, and Express serves stored files from `/uploads`.
-- The production Compose overlay is incomplete, and there is no TLS/reverse-proxy, hosting-provider, backup, or monitoring configuration.
+- The repository does not configure a hosting provider, TLS/reverse-proxy, off-host backup destination, or monitoring provider; these require deployment-specific infrastructure.
 - Seed data uses fixed demo credentials and the seed script deletes existing records.
 
 ## Module Notes

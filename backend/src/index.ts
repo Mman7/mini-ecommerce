@@ -5,32 +5,66 @@ import path from "node:path";
 import "./configs/configs.js";
 import { stripeWebhook } from "./modules/payment/payment.controller.ts";
 import { releaseExpiredReservations } from "./modules/payment/payment.service.ts";
+import { rateLimit } from "express-rate-limit";
 
 const app: Express = express();
-const port = process.env.PORT || 3000;
-// Required so rate limiting keys on the client IP when behind a reverse proxy.
-app.set("trust proxy", 1);
+const port = process.env.PORT || 5000;
+// Trust the configured proxy hops so Express can read the real client IP for rate limiting.
+app.set(
+  "trust proxy",
+  process.env.TRUST_PROXY_HOPS ? Number(process.env.TRUST_PROXY_HOPS) : 1,
+);
 
+// Used by Docker and deployment health checks without requiring authentication.
 app.get("/healthz", (_req, res) => res.sendStatus(200));
 
-// Stripe webhook endpoint for handling payment events.
-// Stripe need raw body for webhook signature verification.
+// Stripe verifies the signature against the exact request bytes, so register this
+// before express.json() parses the body.
 app.post(
   "/api/webhooks/stripe",
   express.raw({ type: "application/json" }),
   stripeWebhook,
 );
 
-// Set the upload directory, defaulting to a relative path if not specified in the environment
-// if cant find the UPLOAD_DIR in the environment variables, it will default to a directory named "uploads" located one level above the current working directory.
+// Use the configured persistent upload path, or default to ../uploads for local development.
 const uploadDir =
   process.env.UPLOAD_DIR || path.resolve(process.cwd(), "..", "uploads");
 
-// Built-in JSON parsing middleware
-app.use(express.json());
+// Hide the Express signature and add baseline browser security headers to responses.
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
+  }
+  next();
+});
+
+// Apply a process-local limit to all API and static-file requests.
+app.use(
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+  }),
+);
+
+// Parse request state before mounting routes and static uploaded files.
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 app.use("/uploads", express.static(uploadDir));
-// Custom middleware to enforce Content-Type for specific HTTP methods
+
+// Reject unsupported body types early; JSON and multipart are used by the API.
 app.use((req, res, next) => {
   if (
     ["POST", "PUT", "PATCH"].includes(req.method) &&
@@ -44,15 +78,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Type-safe Route Handling
-// Mount the main router under /api
+// Mount feature routes under the shared API prefix.
 app.use("/api", mainRouter);
 
-// App initialization
+// Start accepting requests after middleware and routes are registered.
 app.listen(port, () => {
   console.log(`⚡️[server]: Server is running at http://localhost:${port}`);
 });
 
+// Periodically release expired checkout reservations so their stock becomes available.
+// unref() lets the process exit normally if this timer is the only active handle.
 const reservationCleanup = setInterval(() => {
   void releaseExpiredReservations().catch((error) => {
     console.error("Checkout reservation cleanup failed", error);

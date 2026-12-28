@@ -5,8 +5,6 @@ import { expand } from "dotenv-expand";
 const envFile =
   process.env.ENV_FILE === "docker" ? ".env.docker" : ".env.local";
 
-console.log(`Using environment file: ${envFile}`);
-
 const loadedEnv = dotenv.config({ path: envFile });
 expand(loadedEnv);
 

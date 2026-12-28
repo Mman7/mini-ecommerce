@@ -5,14 +5,44 @@ services:
 
   backend:
     restart: unless-stopped
+    env_file: !reset []
     environment:
-      - ENV_FILE=docker
-    ports:
-      - "5000:5000"
-    command: ["npm", "start"] # Switch to your production start script
+      NODE_ENV: production
+      PORT: 5000
+      UPLOAD_DIR: /app/uploads
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the deployment environment}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in the deployment environment}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in the deployment environment}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?Set STRIPE_SECRET_KEY in the deployment environment}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Set STRIPE_WEBHOOK_SECRET in the deployment environment}
+      STRIPE_CURRENCY: ${STRIPE_CURRENCY:-jpy}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+    expose:
+      - "5000"
+    volumes: !override
+      - uploads_data:/app/uploads
+    ports: !reset []
+    command: ["npm", "start"]
+    init: true
+    security_opt:
+      - no-new-privileges:true
 
   frontend:
     restart: unless-stopped
+    build:
+      args:
+        BACKEND_URL: http://backend:5000
+        NEXT_PUBLIC_STRIPE_PUBLIC_KEY: ${NEXT_PUBLIC_STRIPE_PUBLIC_KEY:?Set NEXT_PUBLIC_STRIPE_PUBLIC_KEY in the deployment environment}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set NEXT_PUBLIC_SITE_URL to the public HTTPS URL}
+    environment:
+      NODE_ENV: production
+      BACKEND_URL: http://backend:5000
     ports:
-      - "3000:3000"
-    command: npm start # Switch to your production start script
+      - "127.0.0.1:3000:3000"
+    command: ["npm", "start"]
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  uploads_data:

@@ -18,7 +18,6 @@ const imageExtensions: Record<string, string> = {
 const uploadDir =
   process.env.UPLOAD_DIR || path.resolve(process.cwd(), "..", "uploads");
 
-console.log("Upload directory:", uploadDir);
 fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
