@@ -43,6 +43,7 @@ const users = {
 
 let carts = new Map();
 let nextCartItemId = 1;
+let passwordResetRequests = [];
 
 function getSession(request) {
   const cookie = request.headers.cookie ?? "";
@@ -77,7 +78,11 @@ const server = createServer(async (request, response) => {
   if (path === "/__reset" && method === "POST") {
     carts = new Map();
     nextCartItemId = 1;
+    passwordResetRequests = [];
     return send(response, 200, { message: "Reset" });
+  }
+  if (path === "/__password-reset-requests" && method === "GET") {
+    return send(response, 200, passwordResetRequests);
   }
   if (path === "/__seed-cart" && method === "POST") {
     carts.set("customer", {
@@ -110,6 +115,18 @@ const server = createServer(async (request, response) => {
       { "set-cookie": "e2e_session=customer; Path=/; HttpOnly; SameSite=Lax" },
     );
     return;
+  }
+  if (path === "/auth/forgot-password" && method === "POST") {
+    const body = await readBody(request);
+    passwordResetRequests.push(body.email);
+    return send(response, 200, {
+      message: "If an account exists for that email, a reset link has been sent.",
+    });
+  }
+  if (path === "/auth/reset-password" && method === "POST") {
+    const body = await readBody(request);
+    if (!body.token) return send(response, 400, { message: "Invalid or expired reset link" });
+    return send(response, 200, { message: "Password reset successfully" });
   }
   if (path === "/auth/logout" && method === "POST") {
     send(response, 200, { message: "Signed out" }, { "set-cookie": "e2e_session=; Path=/; Max-Age=0" });

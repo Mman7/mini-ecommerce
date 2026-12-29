@@ -5,7 +5,7 @@ import {
   validateCategoryProductIds,
 } from "./category.validator.ts";
 
-const categoryRouter = Router();
+const categoryRouter: Router = Router();
 
 // Get all categories
 categoryRouter.get("/", categoryController.getAllCategories);

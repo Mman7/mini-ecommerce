@@ -2,7 +2,7 @@ import { Router } from "express";
 import { authMiddleware } from "../../middleware/auth.middleware.ts";
 import * as paymentController from "./payment.controller.ts";
 
-const paymentRouter = Router();
+const paymentRouter: Router = Router();
 // Payment routes for creating payment intents and checking payment status.
 paymentRouter.post(
   "/intent",

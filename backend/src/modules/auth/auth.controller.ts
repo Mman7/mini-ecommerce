@@ -150,3 +150,28 @@ export const handleRefreshToken = async (req: Request, res: Response) => {
     return res.status(401).json({ message: "Invalid refresh token" });
   }
 };
+
+export const handleForgotPassword = async (req: Request, res: Response) => {
+  try {
+    await authService.requestPasswordReset(req.body.email.trim());
+  } catch (error) {
+    // Keep the response identical for existing and unknown addresses.
+    console.error("Password reset email could not be sent", error);
+  }
+  return res.status(200).json({
+    message: "If an account exists for that email, a reset link has been sent.",
+  });
+};
+
+export const handleResetPassword = async (req: Request, res: Response) => {
+  try {
+    await authService.resetPassword(req.body.token, req.body.password);
+    return res.status(200).json({ message: "Password reset successfully" });
+  } catch (error) {
+    if (error instanceof Error && error.message === "Invalid or expired reset link") {
+      return res.status(400).json({ message: error.message });
+    }
+    console.error("Password reset failed", error);
+    return res.status(500).json({ message: "Unable to reset password" });
+  }
+};

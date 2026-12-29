@@ -5,7 +5,7 @@ import {
   validateRecommendedLimit,
 } from "./product.validator.ts";
 
-const productRoutes = Router();
+const productRoutes: Router = Router();
 
 productRoutes.get("/", validateProductListQuery, productController.getProducts);
 productRoutes.get("/count", productController.getProductsCount);

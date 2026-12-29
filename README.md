@@ -58,6 +58,7 @@ The browser normally calls the frontend origin. Next.js rewrites API and uploade
 - PostgreSQL 16; the custom Postgres image enables `pg_cron`
 - `bcrypt` for password hashing, `jsonwebtoken` for JWTs, and `cookie-parser` for cookie handling
 - Multer for upload handling utilities, `slugify` for product slugs, and Stripe's Node SDK for payments
+- Resend's Node SDK for password reset email delivery
 - `tsx` for the backend development watcher; Prisma migrations are in `backend/prisma/migrations`
 
 Dependency versions are defined in `frontend/package.json` and `backend/package.json`.
@@ -118,7 +119,12 @@ JWT_REFRESH_SECRET=replace-with-a-long-random-refresh-secret
 STRIPE_SECRET_KEY=sk_test_replace_me
 STRIPE_WEBHOOK_SECRET=whsec_replace_me
 STRIPE_CURRENCY=jpy
+FRONTEND_URL=http://localhost:3000
+RESEND_API_KEY=re_replace_with_a_resend_api_key
+EMAIL_FROM="Komorebi Gift Atelier <no-reply@your-verified-domain.com>"
 ```
+
+For password reset emails, create a Resend account, verify the sending domain in Resend, and put a sending-only API key in `RESEND_API_KEY`. The `EMAIL_FROM` address must use that verified domain. The reset flow also uses `FRONTEND_URL` to build its link. Keep the API key only in an ignored environment file or deployment secrets.
 
 Use the same database name, user, and password in both files. For example, if you change the PostgreSQL credentials in root `.env`, update `DB_USER`, `DB_PASSWORD`, and `DATABASE_URL` in `backend/.env.docker` too.
 
@@ -192,6 +198,9 @@ The frontend proxies `/api` and `/uploads` to `http://localhost:5000` by default
 | `NEXT_PUBLIC_SITE_URL`                                    | Frontend            | Canonical site URL used for metadata; defaults to `http://localhost:3000`                  |
 | `BACKEND_URL`                                             | Frontend            | Rewrite target for `/api` and `/uploads`; defaults to `http://localhost:5000`               |
 | `TRUST_PROXY_HOPS`                                        | Backend             | Number of trusted reverse-proxy hops; defaults to `1`                                      |
+| `FRONTEND_URL`                                            | Backend             | Public frontend origin used in password reset links                                        |
+| `RESEND_API_KEY`                                          | Backend             | Sending-only API key used by the Resend Node SDK                                           |
+| `EMAIL_FROM`                                              | Backend             | Verified sender address used for password reset emails                                      |
 
 Keep real secrets in ignored environment files or a deployment secret manager. Never commit them. `NEXT_PUBLIC_*` values are browser-visible and must never contain secret keys.
 
@@ -207,7 +216,7 @@ The Express router is mounted at `/api`. Main route groups:
 
 | Route group            | Purpose                                                                         | Access                                                  |
 | ---------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `/api/auth`            | Registration, login, logout, and token refresh                                  | Login/register are public; logout/refresh use cookies   |
+| `/api/auth`            | Registration, login, logout, token refresh, and password reset                   | Login/register/password reset are public; logout/refresh use cookies |
 | `/api/users`           | Current user profile and address workflows                                      | Authenticated user                                      |
 | `/api/products`        | Public product queries and count                                                | Public reads                                            |
 | `/api/categories`      | Category queries and category/product administration                            | Public reads; writes are restricted                     |
@@ -221,6 +230,8 @@ The Express router is mounted at `/api`. Main route groups:
 
 Authentication uses `accessToken` and `refreshToken` HTTP-only cookies. Access tokens are short-lived; refresh tokens are stored in the database. Protected handlers validate the user, and admin handlers require the `ADMIN` role. Cookies use `sameSite: "strict"` and are marked `secure` when `NODE_ENV=production`.
 
+Password reset uses the Resend Node SDK and a one-time, 30-minute token. See [Email and password reset](backend/module-doc/email-module.md) for the flow, environment variables, logs, and live-delivery troubleshooting.
+
 ## Data and Business Rules
 
 The Prisma schema is in [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma). Core models include:
@@ -229,6 +240,7 @@ The Prisma schema is in [`backend/prisma/schema.prisma`](backend/prisma/schema.p
 - `Product`, `ProductImage`, `Category`, and `Inventory` for catalog and stock
 - `Cart` and `CartItem` for each user's cart
 - `Favourite` for a user's saved products
+- `PasswordResetToken` for hashed, expiring password reset tokens
 - `Order` and `OrderItem` for order snapshots, delivery details, status, and Stripe PaymentIntent association
 
 Stripe checkout calculates the amount from the signed-in user's current cart on the server and reserves stock for up to 30 minutes. A successful webhook creates the order from the reservation; the payment intent ID is unique to support idempotent fulfillment. Expired or canceled reservations return stock. The frontend checkout expects the configured Stripe publishable key and a saved delivery address. Admin cancellation also restores stock; customer cancellation is a request for admin review.
@@ -258,7 +270,7 @@ Run backend commands from `backend/` and frontend commands from `frontend/`.
 | Docker   | `docker compose down`       | Stop local services                                |
 | Docker   | `docker compose down -v`    | Stop services and remove persisted database data   |
 
-Backend tests are available with `cd backend && npm test` (Vitest). Frontend browser coverage uses Playwright. From `frontend/`, run `npm run test:e2e` (install its browser once with `npx playwright install chromium`). These tests start the Next.js app and a deterministic mock API, and cover catalog rendering, cart updates, customer/admin access, and the checkout address requirement. They do not exercise PostgreSQL, live Stripe, or the production webhook; run a separate staging checkout before accepting payments.
+Backend tests are available with `cd backend && npm test` (Vitest). Frontend browser coverage uses Playwright. From `frontend/`, run `npm run test:e2e` (install its browser once with `npx playwright install chromium`). These tests start the Next.js app and a deterministic mock API, and cover catalog rendering, cart updates, customer/admin access, the checkout address requirement, and password reset screens. They do not exercise PostgreSQL, live Resend delivery, live Stripe, or the production webhook; run a separate staging checkout before accepting payments.
 
 ## Stripe Local Testing
 
@@ -278,7 +290,7 @@ The base Dockerfiles include production build stages. The production overlay kee
 
 ### Before a production deployment
 
-1. Copy `.env.example` to a deployment-only environment file and set strong unique credentials. Keep it out of Git. Set `DATABASE_URL` to the same database/user/password as `POSTGRES_*`; use Stripe live keys and the matching webhook secret. The Compose production config refuses to start without the database URL and JWT/Stripe secrets.
+1. Copy `.env.example` to a deployment-only environment file and set strong unique credentials. Keep it out of Git. Set `DATABASE_URL` to the same database/user/password as `POSTGRES_*`; use Stripe live keys and the matching webhook secret. Set the public HTTPS `FRONTEND_URL`, a verified Resend sender address in `EMAIL_FROM`, and a Resend API key in `RESEND_API_KEY`. The Compose production config refuses to start without the database URL, JWT/Stripe secrets, and email settings.
 2. Build and start with `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml up --build -d`. The frontend is reachable on `127.0.0.1:3000`; configure the host reverse proxy to route the public HTTPS site there. The API is reachable only inside the Compose network.
 3. Before starting the new application version, run migrations as a separate release step: `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml run --rm backend npm run db:migrate`. Do not run `db:seed` or `db:reset` in production. Neither `npm start` nor `npm run dev` automatically migrates or seeds anymore.
 4. PostgreSQL and production uploads use named Docker volumes. Back them up to storage outside the host and periodically verify restoration. Example database dump: `docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.prod.yml exec -T postgres sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > appdb.sql`. A Docker volume is persistent across container replacement, but it is not a backup.
@@ -290,7 +302,7 @@ The production overlay requires Docker Compose 2.24.4 or newer for the `!reset` 
 ## Known Gaps
 
 - Some storefront and dashboard pages are UI demonstrations or use mock/seeded data; frontend integration is not complete across all workflows.
-- Backend unit tests exist for order status transitions and payment fulfillment validation; broad integration and frontend tests are not configured. Run backend tests with `npm test` from `backend/`.
+- Backend unit tests cover order status transitions and payment fulfillment validation. Playwright E2E checks storefront, cart, dashboard access, and password reset screens against a mock API; actual email delivery requires configured Resend credentials. Run backend tests with `npm test` from `backend/` and browser tests with `npm run test:e2e` from `frontend/`.
 - There is no standalone file API. Admin product create/update image routes use Multer upload middleware, and Express serves stored files from `/uploads`.
 - The repository does not configure a hosting provider, TLS/reverse-proxy, off-host backup destination, or monitoring provider; these require deployment-specific infrastructure.
 - Seed data uses fixed demo credentials and the seed script deletes existing records.
@@ -301,6 +313,7 @@ The production overlay requires Docker Compose 2.24.4 or newer for the `!reset` 
 - [Cart module](backend/module-doc/cart-module.md)
 - [Order module](backend/module-doc/order-module.md)
 - [Stripe payment module](backend/module-doc/stripe-module.md)
+- [Email and password reset](backend/module-doc/email-module.md)
 - [Category module](backend/module-doc/category-module.md)
 - [Inventory module](backend/module-doc/inventory-module.md)
 - [Admin module](backend/module-doc/admin-module.md)

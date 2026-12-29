@@ -3,7 +3,7 @@ import * as orderController from "./order.controller.ts";
 import { validateOrderId } from "./order.validator.ts";
 import { authMiddleware } from "../../middleware/auth.middleware.ts";
 
-const orderRouter = Router();
+const orderRouter: Router = Router();
 
 orderRouter.get("/mine", authMiddleware, orderController.getMyOrders);
 orderRouter.get(

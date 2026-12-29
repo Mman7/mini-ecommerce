@@ -23,7 +23,7 @@ import {
   validateStockUpdate,
 } from "../inventory/inventory.validator.ts";
 
-const adminRoute = Router();
+const adminRoute: Router = Router();
 
 adminRoute.use(authMiddleware, isAdmin);
 

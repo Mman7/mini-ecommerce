@@ -1,5 +1,7 @@
+import { createHash, randomBytes } from "node:crypto";
 import { comparePassword, hashPassword } from "../../utils/password.ts";
 import { prisma } from "../../utils/prisma.ts";
+import { sendPasswordResetEmail } from "../../utils/email.ts";
 import {
   signAccessToken,
   saveRefreshToken,
@@ -181,4 +183,86 @@ export async function refreshAccessToken(
         throw new Error("Invalid refresh token");
     }
   }
+}
+
+const passwordResetLifetimeMs = 30 * 60 * 1000;
+const passwordResetResendDelayMs = 60 * 1000;
+const hashResetToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+
+export async function requestPasswordReset(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim() },
+    select: { userId: true, name: true, email: true, isActive: true },
+  });
+  if (!user || !user.isActive) return;
+
+  const now = new Date();
+  const currentToken = await prisma.passwordResetToken.findUnique({
+    where: { userId: user.userId },
+  });
+  if (
+    currentToken &&
+    now.getTime() - currentToken.createdAt.getTime() < passwordResetResendDelayMs
+  ) {
+    return;
+  }
+
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = hashResetToken(token);
+  const expiresAt = new Date(now.getTime() + passwordResetLifetimeMs);
+  await prisma.passwordResetToken.upsert({
+    where: { userId: user.userId },
+    create: { userId: user.userId, tokenHash, expiresAt },
+    update: { tokenHash, expiresAt, createdAt: now },
+  });
+
+  const frontendUrl = process.env.FRONTEND_URL;
+  try {
+    if (!frontendUrl) throw new Error("FRONTEND_URL is not configured");
+    const resetUrl = new URL("/reset-password", frontendUrl);
+    resetUrl.searchParams.set("token", token);
+    await sendPasswordResetEmail(user.email, user.name, resetUrl.toString());
+  } catch (error) {
+    await prisma.passwordResetToken.deleteMany({
+      where: { userId: user.userId, tokenHash },
+    });
+    throw error;
+  }
+}
+
+export async function resetPassword(token: string, password: string) {
+  const tokenHash = hashResetToken(token);
+  const resetRecord = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+  });
+  const now = new Date();
+  if (!resetRecord || resetRecord.expiresAt <= now) {
+    throw new Error("Invalid or expired reset link");
+  }
+
+  const passwordHash = await hashPassword(password);
+  await prisma.$transaction(async (transaction) => {
+    const claimed = await transaction.passwordResetToken.deleteMany({
+      where: {
+        id: resetRecord.id,
+        tokenHash,
+        expiresAt: { gt: now },
+      },
+    });
+    if (claimed.count !== 1) {
+      throw new Error("Invalid or expired reset link");
+    }
+
+    await transaction.user.update({
+      where: { userId: resetRecord.userId },
+      data: { passwordHash },
+    });
+    await transaction.refreshToken.deleteMany({
+      where: { userId: resetRecord.userId },
+    });
+    await transaction.passwordResetToken.deleteMany({
+      where: { userId: resetRecord.userId },
+    });
+  });
 }

@@ -11,7 +11,7 @@ import favouriteRoutes from "./modules/favourite/favourite.routes.ts";
 import paymentRoutes from "./modules/payment/payment.route.ts";
 
 // Main router to aggregate all sub-routers
-const mainRouter = Router();
+const mainRouter: Router = Router();
 
 // Mount auth routes under /auth
 //

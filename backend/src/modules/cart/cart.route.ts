@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-const CartRouter = Router();
+const CartRouter: Router = Router();
 
 import * as CartController from "./cart.controller.ts";
 import {

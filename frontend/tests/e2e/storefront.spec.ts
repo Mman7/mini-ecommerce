@@ -68,3 +68,49 @@ test("checkout explains that a saved delivery address is required", async ({ pag
   await page.goto("/payment");
   await expect(page.getByText("Add a saved address in your profile before continuing.")).toBeVisible();
 });
+
+test("account creation requires the password confirmation to match", async ({ page }) => {
+  let registerRequested = false;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/auth/register")) registerRequested = true;
+  });
+
+  await page.goto("/register");
+  await page.getByRole("textbox", { name: "Full Name" }).fill("E2E Customer");
+  await page.getByRole("textbox", { name: "Email Address" }).fill("new-customer@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("StrongPassword123");
+  await page.getByLabel("Confirm Password", { exact: true }).fill("DifferentPassword123");
+  await page.getByRole("button", { name: "Create Account" }).click();
+
+  await expect(page.getByText("Passwords do not match.", { exact: true })).toBeVisible();
+  expect(registerRequested).toBe(false);
+});
+
+test("customer can request a reset link without exposing whether the email exists", async ({ page, request }) => {
+  await page.goto("/forgot-password");
+  await page.getByRole("textbox", { name: "Email address" }).fill("customer@example.test");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+
+  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+  await expect(page.getByText(/If an account exists for customer@example\.test/)).toBeVisible();
+  const recorded = await request.get("http://127.0.0.1:5051/__password-reset-requests");
+  await expect(await recorded.json()).toEqual(["customer@example.test"]);
+});
+
+test("customer can set and confirm a new password from a reset link", async ({ page }) => {
+  await page.goto(`/reset-password?token=${"a".repeat(64)}`);
+  await page.getByRole("textbox", { name: "New password" }).fill("NewPassword123");
+  await page.getByRole("textbox", { name: "Confirm password" }).fill("NewPassword123");
+  await page.getByRole("button", { name: "Update password" }).click();
+
+  await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("You can now sign in");
+});
+
+test("reset form rejects mismatched passwords", async ({ page }) => {
+  await page.goto(`/reset-password?token=${"b".repeat(64)}`);
+  await page.getByRole("textbox", { name: "New password" }).fill("NewPassword123");
+  await page.getByRole("textbox", { name: "Confirm password" }).fill("OtherPassword123");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.getByText("Passwords do not match.", { exact: true })).toBeVisible();
+});

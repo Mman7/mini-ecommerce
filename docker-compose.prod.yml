@@ -17,6 +17,9 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Set STRIPE_WEBHOOK_SECRET in the deployment environment}
       STRIPE_CURRENCY: ${STRIPE_CURRENCY:-jpy}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL to the public HTTPS URL}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      EMAIL_FROM: ${EMAIL_FROM:?Set EMAIL_FROM to an address on your verified Resend domain}
     expose:
       - "5000"
     volumes: !override

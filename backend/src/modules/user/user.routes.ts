@@ -8,7 +8,7 @@ import {
   validateUserUpdate,
 } from "./user.validator.ts";
 
-const userRoute = Router();
+const userRoute: Router = Router();
 
 userRoute.get("/me", authMiddleware, userController.handleMe);
 userRoute.patch(
